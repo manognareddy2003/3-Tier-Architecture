@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE_NAME = '3-tier-backend'
+        IMAGE_TAG = "ci-${BUILD_NUMBER}"
+    }
+
     stages {
 
         stage('Verify Jenkins') {
@@ -33,6 +38,18 @@ pipeline {
                         sh "${scannerHome}/bin/sonar-scanner"
                     }
                 }
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
+
+                sh '''
+                    docker --version
+                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                    docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
+                '''
             }
         }
     }
