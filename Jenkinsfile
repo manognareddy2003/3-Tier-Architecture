@@ -42,43 +42,39 @@ pipeline {
         }
 
         stage('Docker Image Build') {
-    steps {
-        echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
+            steps {
+                echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
 
-        sh '''
-            export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+                sh '''
+                    export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
-            echo "Docker location:"
-            which docker
+                    echo "Docker version:"
+                    docker --version
 
-            echo "Docker credential helper location:"
-            which docker-credential-desktop
+                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                    docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
+                '''
+            }
+        }
 
-            docker --version
-            docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
-            docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
-        '''
-    }
-}
-    }
-}
+        stage('Trivy Image Scan') {
+            steps {
+                echo "Scanning Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
 
-stage('Trivy Image Scan') {
-    steps {
-        echo "Scanning Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
+                sh '''
+                    export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
-        sh '''
-            export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+                    echo "Trivy version:"
+                    trivy --version
 
-            echo "Trivy version:"
-            trivy --version
+                    echo "Scanning ${IMAGE_NAME}:${IMAGE_TAG}"
 
-            echo "Scanning ${IMAGE_NAME}:${IMAGE_TAG}"
-
-            trivy image \
-                --severity HIGH,CRITICAL \
-                --exit-code 1 \
-                ${IMAGE_NAME}:${IMAGE_TAG}
-        '''
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 1 \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
+                '''
+            }
+        }
     }
 }
