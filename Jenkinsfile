@@ -42,15 +42,23 @@ pipeline {
         }
 
         stage('Docker Image Build') {
-            steps {
-                echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
+    steps {
+        echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
 
-                sh '''
-                    /usr/local/bin/docker --version
-                    /usr/local/bin/docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
-                    /usr/local/bin/docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
-                '''
-            }
-        }
+        sh '''
+            export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+            echo "Docker location:"
+            which docker
+
+            echo "Docker credential helper location:"
+            which docker-credential-desktop
+
+            docker --version
+            docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+            docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
+        '''
+    }
+}
     }
 }
