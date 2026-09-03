@@ -11,9 +11,8 @@ class TestHealthEndpoint(unittest.TestCase):
     def test_health_endpoint(self):
         response = self.client.get("/api/health")
 
-        # DELIBERATE FAILURE:
-        # The real API returns 200, but we expect 201 for this first CI run.
-        self.assertEqual(response.status_code, 201)
+        # Health endpoint should return HTTP 200.
+        self.assertEqual(response.status_code, 200)
 
         data = response.get_json()
         self.assertEqual(data["status"], "healthy")
