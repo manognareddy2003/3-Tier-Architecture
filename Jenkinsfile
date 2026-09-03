@@ -42,15 +42,15 @@ pipeline {
         }
 
         stage('Docker Image Build') {
-    steps {
-        echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
+            steps {
+                echo "Building Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
 
-        sh '''
-            /usr/local/bin/docker --version
-            /usr/local/bin/docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
-            /usr/local/bin/docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
-        '''
-    }
-}}
+                sh '''
+                    /usr/local/bin/docker --version
+                    /usr/local/bin/docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                    /usr/local/bin/docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
+                '''
+            }
+        }
     }
 }
