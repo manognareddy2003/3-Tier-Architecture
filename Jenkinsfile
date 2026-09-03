@@ -12,29 +12,27 @@ pipeline {
             }
         }
 
-        stage('Install Backend Dependencies') {
+        stage('Unit Tests') {
             steps {
-                echo 'Creating Python environment and installing dependencies'
-
                 sh '''
-                    rm -rf .venv-ci
                     python3 -m venv .venv-ci
                     . .venv-ci/bin/activate
-                    python -m pip install --upgrade pip
                     pip install -r backend/requirements.txt
+                    cd backend
+                    python -m unittest test_app.py
                 '''
             }
         }
 
-        stage('Unit Tests') {
+        stage('SonarQube Analysis') {
             steps {
-                echo 'Running backend unit tests'
+                script {
+                    def scannerHome = tool 'SonarScanner'
 
-                sh '''
-                    . .venv-ci/bin/activate
-                    cd backend
-                    python -m unittest test_app.py
-                '''
+                    withSonarQubeEnv('SonarQube') {
+                        sh "${scannerHome}/bin/sonar-scanner"
+                    }
+                }
             }
         }
     }
