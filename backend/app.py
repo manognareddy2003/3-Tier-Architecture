@@ -154,7 +154,7 @@ def register():
         conn = get_db()
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
-        password_hash = generate_password_hash(password)
+        password_hash = generate_password_hash(password, method="pbkdf2:sha256")
 
         cur.execute("""
             INSERT INTO users
