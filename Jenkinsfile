@@ -62,3 +62,23 @@ pipeline {
 }
     }
 }
+
+stage('Trivy Image Scan') {
+    steps {
+        echo "Scanning Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
+
+        sh '''
+            export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+            echo "Trivy version:"
+            trivy --version
+
+            echo "Scanning ${IMAGE_NAME}:${IMAGE_TAG}"
+
+            trivy image \
+                --severity HIGH,CRITICAL \
+                --exit-code 1 \
+                ${IMAGE_NAME}:${IMAGE_TAG}
+        '''
+    }
+}
