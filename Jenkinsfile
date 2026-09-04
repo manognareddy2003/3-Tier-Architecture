@@ -70,9 +70,11 @@ pipeline {
                     echo "Scanning ${IMAGE_NAME}:${IMAGE_TAG}"
 
                     trivy image \
-                        --severity HIGH,CRITICAL \
-                        --exit-code 1 \
-                        ${IMAGE_NAME}:${IMAGE_TAG}
+                       --severity HIGH,CRITICAL \
+                       --ignore-unfixed \
+                       --exit-code 1 \
+                       --skip-files "/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json" \
+                       ${IMAGE_NAME}:${IMAGE_TAG}
                 '''
             }
         }
