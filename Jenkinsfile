@@ -4,33 +4,49 @@ pipeline {
     environment {
         IMAGE_NAME = '3-tier-backend'
         IMAGE_TAG = "ci-${BUILD_NUMBER}"
+        REGISTRY_IMAGE = 'registry.gitlab.com/midhtech-group4/3-tier-architecture'
     }
 
     stages {
 
         stage('Verify Jenkins') {
             steps {
-                echo 'Jenkins pipeline started successfully'
-                sh 'pwd'
-                sh 'git --version'
-                sh 'python3 --version'
+                echo "Jenkins pipeline started successfully"
+                sh '''
+                    echo "Workspace:"
+                    pwd
+
+                    echo "Python version:"
+                    python3 --version
+                '''
             }
         }
 
         stage('Unit Tests') {
             steps {
+                echo "Running backend unit tests"
+
                 sh '''
-                    python3 -m venv .venv-ci
-                    . .venv-ci/bin/activate
-                    pip install -r backend/requirements.txt
                     cd backend
-                    python -m unittest test_app.py
+
+                    if [ ! -d "venv" ]; then
+                        python3 -m venv venv
+                    fi
+
+                    . venv/bin/activate
+
+                    python -m pip install --upgrade pip
+                    pip install -r requirements.txt
+
+                    python -m pytest -v
                 '''
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
+                echo "Running SonarQube code analysis"
+
                 script {
                     def scannerHome = tool 'SonarScanner'
 
@@ -49,10 +65,13 @@ pipeline {
                     export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
                     echo "Docker version:"
-                    docker --version
+                    /usr/local/bin/docker --version
 
-                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
-                    docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
+                    /usr/local/bin/docker build \
+                        -t ${IMAGE_NAME}:${IMAGE_TAG} .
+
+                    /usr/local/bin/docker image inspect \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
                 '''
             }
         }
@@ -62,21 +81,70 @@ pipeline {
                 echo "Scanning Docker image ${IMAGE_NAME}:${IMAGE_TAG}"
 
                 sh '''
-                    export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+                    export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
                     echo "Trivy version:"
                     trivy --version
 
-                    echo "Scanning ${IMAGE_NAME}:${IMAGE_TAG}"
-
                     trivy image \
-                       --severity HIGH,CRITICAL \
-                       --ignore-unfixed \
-                       --exit-code 1 \
-                       --skip-files "/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json" \
-                       ${IMAGE_NAME}:${IMAGE_TAG}
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        --skip-files "/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json" \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
                 '''
             }
+        }
+
+        stage('Publish Image') {
+            steps {
+                echo "Publishing Docker image to GitLab Container Registry"
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'gitlab-registry-creds',
+                        usernameVariable: 'REGISTRY_USERNAME',
+                        passwordVariable: 'REGISTRY_PASSWORD'
+                    )
+                ]) {
+
+                    sh '''
+                        export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+                        echo "$REGISTRY_PASSWORD" | /usr/local/bin/docker login \
+                            registry.gitlab.com \
+                            -u "$REGISTRY_USERNAME" \
+                            --password-stdin
+
+                        echo "Tagging image..."
+
+                        /usr/local/bin/docker tag \
+                            ${IMAGE_NAME}:${IMAGE_TAG} \
+                            ${REGISTRY_IMAGE}:${IMAGE_TAG}
+
+                        echo "Pushing image to GitLab Container Registry..."
+
+                        /usr/local/bin/docker push \
+                            ${REGISTRY_IMAGE}:${IMAGE_TAG}
+
+                        echo "Logging out of GitLab Container Registry..."
+
+                        /usr/local/bin/docker logout \
+                            registry.gitlab.com
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "CI pipeline completed successfully."
+            echo "Published image: ${REGISTRY_IMAGE}:${IMAGE_TAG}"
+        }
+
+        failure {
+            echo "CI pipeline failed. Check the stage above for the error."
         }
     }
 }
