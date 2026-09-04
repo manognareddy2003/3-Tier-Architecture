@@ -4,7 +4,9 @@ pipeline {
     environment {
         IMAGE_NAME = '3-tier-backend'
         IMAGE_TAG = "ci-${BUILD_NUMBER}"
-        REGISTRY_IMAGE = 'registry.gitlab.com/midhtech-group4/3-tier-architecture'
+
+        HARBOR_HOST = 'demo.goharbor.io'
+        REGISTRY_IMAGE = 'demo.goharbor.io/midhtech-3-tier/3-tier-backend'
     }
 
     stages {
@@ -12,6 +14,7 @@ pipeline {
         stage('Verify Jenkins') {
             steps {
                 echo "Jenkins pipeline started successfully"
+
                 sh '''
                     echo "Workspace:"
                     pwd
@@ -97,41 +100,41 @@ pipeline {
             }
         }
 
-        stage('Publish Image') {
+        stage('Publish Image to Harbor') {
             steps {
-                echo "Publishing Docker image to GitLab Container Registry"
+                echo "Publishing Docker image to Harbor Registry"
 
                 withCredentials([
                     usernamePassword(
-                        credentialsId: 'gitlab-registry-creds',
-                        usernameVariable: 'REGISTRY_USERNAME',
-                        passwordVariable: 'REGISTRY_PASSWORD'
+                        credentialsId: 'harbor-registry-creds',
+                        usernameVariable: 'HARBOR_USERNAME',
+                        passwordVariable: 'HARBOR_PASSWORD'
                     )
                 ]) {
 
                     sh '''
                         export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
-                        echo "$REGISTRY_PASSWORD" | /usr/local/bin/docker login \
-                            registry.gitlab.com \
-                            -u "$REGISTRY_USERNAME" \
+                        echo "$HARBOR_PASSWORD" | /usr/local/bin/docker login \
+                            ${HARBOR_HOST} \
+                            -u "$HARBOR_USERNAME" \
                             --password-stdin
 
-                        echo "Tagging image..."
+                        echo "Tagging image for Harbor..."
 
                         /usr/local/bin/docker tag \
                             ${IMAGE_NAME}:${IMAGE_TAG} \
                             ${REGISTRY_IMAGE}:${IMAGE_TAG}
 
-                        echo "Pushing image to GitLab Container Registry..."
+                        echo "Pushing image to Harbor..."
 
                         /usr/local/bin/docker push \
                             ${REGISTRY_IMAGE}:${IMAGE_TAG}
 
-                        echo "Logging out of GitLab Container Registry..."
+                        echo "Logging out of Harbor..."
 
                         /usr/local/bin/docker logout \
-                            registry.gitlab.com
+                            ${HARBOR_HOST}
                     '''
                 }
             }
@@ -141,7 +144,7 @@ pipeline {
     post {
         success {
             echo "CI pipeline completed successfully."
-            echo "Published image: ${REGISTRY_IMAGE}:${IMAGE_TAG}"
+            echo "Harbor image: ${REGISTRY_IMAGE}:${IMAGE_TAG}"
         }
 
         failure {
