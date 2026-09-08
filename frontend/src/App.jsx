@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-const API = "http://localhost:5000/api";
+const API = "http://127.0.0.1:5001/api";
 
 function App() {
     const [page, setPage] = useState("home");
@@ -171,9 +171,13 @@ function App() {
     return (
         <div className="app">
             <header>
-                <div className="logo" onClick={() => setPage("home")}>
-                    Claims<span>Management</span>
-                </div>
+                <button
+                    type="button"
+                    className="logo"
+                    onClick={() => setPage("home")}
+>
+    <span>Claim Management</span>
+</button>
 
                 <nav>
                     <button onClick={() => setPage("home")}>Home</button>
@@ -271,22 +275,25 @@ function App() {
                         </div>
 
                         <form className="form-card" onSubmit={createClaim}>
-                            <label>Customer Name</label>
+                           <label htmlFor="customer-name">Customer Name</label>
+                        
                             <input
+                                 id="customer-name"
                                 type="text"
                                 value={claimForm.customer_name}
                                 onChange={e =>
-                                    setClaimForm({
+                                   setClaimForm({
                                         ...claimForm,
                                         customer_name: e.target.value
-                                    })
-                                }
-                                placeholder="Enter customer name"
-                                required
-                            />
+        })
+    }
+    placeholder="Enter customer name"
+    required
+/>
 
-                            <label>Claim Amount</label>
+                            <label htmlFor="claim-amount">Claim Amount</label>
                             <input
+                                id="claim-amount"
                                 type="number"
                                 step="0.01"
                                 value={claimForm.amount}
@@ -300,8 +307,9 @@ function App() {
                                 required
                             />
 
-                            <label>Description</label>
+                            <label htmlFor="claim-description">Description</label>
                             <textarea
+                                id="claim-description"
                                 value={claimForm.description}
                                 onChange={e =>
                                     setClaimForm({
@@ -325,8 +333,9 @@ function App() {
                             <p className="small-title">ACCOUNT</p>
                             <h1>Login</h1>
 
-                            <label>Email</label>
+                           <label htmlFor="login-email">Email</label>
                             <input
+                                id="login-email"
                                 type="email"
                                 value={loginForm.email}
                                 onChange={e =>
@@ -338,8 +347,9 @@ function App() {
                                 required
                             />
 
-                            <label>Password</label>
+                            <label htmlFor="login-password">Password</label>
                             <input
+                                id="login-password"
                                 type="password"
                                 value={loginForm.password}
                                 onChange={e =>
@@ -375,8 +385,9 @@ function App() {
                             <p className="small-title">ACCOUNT</p>
                             <h1>Create Account</h1>
 
-                            <label>Name</label>
+                            <label htmlFor="register-name">Name</label>
                             <input
+                                id="register-name"
                                 type="text"
                                 value={registerForm.name}
                                 onChange={e =>
@@ -388,8 +399,9 @@ function App() {
                                 required
                             />
 
-                            <label>Email</label>
+                            <label htmlFor="register-email">Email</label>
                             <input
+                                id="register-email"
                                 type="email"
                                 value={registerForm.email}
                                 onChange={e =>
@@ -401,8 +413,9 @@ function App() {
                                 required
                             />
 
-                            <label>Password</label>
+                            <label htmlFor="register-password">Password</label>
                             <input
+                                id="register-password"
                                 type="password"
                                 value={registerForm.password}
                                 onChange={e =>

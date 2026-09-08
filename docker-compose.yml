@@ -1,0 +1,65 @@
+services:
+
+  database:
+    image: postgres:16-alpine
+    container_name: claims-database
+
+    environment:
+      POSTGRES_DB: claimsdb
+      POSTGRES_USER: claimsuser
+      POSTGRES_PASSWORD: claimspassword
+
+    volumes:
+      - claims_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claimsuser -d claimsdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: claims-backend
+
+    environment:
+      DB_HOST: database
+      DB_NAME: claimsdb
+      DB_USER: claimsuser
+      DB_PASSWORD: claimspassword
+      DB_PORT: 5432
+
+    ports:
+      - "5001:5000"
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    container_name: claims-frontend
+
+    ports:
+      - "5173:8080"
+
+    depends_on:
+      - backend
+
+    restart: unless-stopped
+
+
+volumes:
+  claims_postgres_data:

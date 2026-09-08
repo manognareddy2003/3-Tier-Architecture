@@ -38,6 +38,9 @@ header {
     font-size: 22px;
     font-weight: bold;
     cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
 }
 
 .logo span {

@@ -1,18 +1,35 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import psycopg2
+import os
 from psycopg2.extras import RealDictCursor
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-CORS(app)
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": [
+                "http://localhost:4173",
+                "http://127.0.0.1:4173",
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://localhost:5174",
+                "http://127.0.0.1:5174",
+                "http://localhost:5175",
+                "http://127.0.0.1:5175"
+            ]
+        }
+    }
+)
 
 DB_CONFIG = {
-    "host": "localhost",
-    "database": "claimsdb",
-    "user": "claimsuser",
-    "password": "claimspassword",
-    "port": 5432
+    "host": os.getenv("DB_HOST", "localhost"),
+    "database": os.getenv("DB_NAME", "claimsdb"),
+    "user": os.getenv("DB_USER", "claimsuser"),
+    "password": os.getenv("DB_PASSWORD", "claimspassword"),
+    "port": int(os.getenv("DB_PORT", "5432"))
 }
 
 
@@ -154,7 +171,7 @@ def register():
         conn = get_db()
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
-        password_hash = generate_password_hash(password)
+        password_hash = generate_password_hash(password, method="pbkdf2:sha256")
 
         cur.execute("""
             INSERT INTO users
@@ -240,4 +257,4 @@ def login():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5001, debug=True)
