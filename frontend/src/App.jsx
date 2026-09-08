@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-const API = "http://localhost:5000/api";
+const API = "http://127.0.0.1:5001/api";
 
 function App() {
     const [page, setPage] = useState("home");
