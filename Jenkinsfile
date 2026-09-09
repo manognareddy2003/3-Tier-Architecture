@@ -150,38 +150,41 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy Application') {
+            steps {
+                echo 'Deploying full 3-tier application with Docker Compose'
+
+                sh '''
+                    export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+                    docker compose down || true
+
+                    docker compose up -d --build
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                echo 'Verifying deployed application'
+
+                sh '''
+                    export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+                    echo "Checking containers..."
+                    docker compose ps
+
+                    echo "Checking backend health..."
+                    curl --fail http://127.0.0.1:5001/api/health
+
+                    echo "Checking frontend..."
+                    curl --fail http://127.0.0.1:5173
+                '''
+            }
+        }
     }
-stage('Deploy Application') {
-    steps {
-        echo 'Deploying full 3-tier application with Docker Compose'
 
-        sh '''
-            export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-
-            docker compose down || true
-
-            docker compose up -d --build
-        '''
-    }
-}
-stage('Verify Deployment') {
-    steps {
-        echo 'Verifying deployed application'
-
-        sh '''
-            export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-
-            echo "Checking containers..."
-            docker compose ps
-
-            echo "Checking backend health..."
-            curl --fail http://127.0.0.1:5001/api/health
-
-            echo "Checking frontend..."
-            curl --fail http://127.0.0.1:5173
-        '''
-    }
-}
     post {
 
         success {
