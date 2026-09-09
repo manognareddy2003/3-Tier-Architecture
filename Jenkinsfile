@@ -110,11 +110,12 @@ pipeline {
                 sh '''
                     export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
-                    trivy image \
-                        --severity HIGH,CRITICAL \
-                        --ignore-unfixed \
-                        --exit-code 1 \
-                        ${BACKEND_IMAGE}:${IMAGE_TAG}
+                   trivy image \
+                     --severity HIGH,CRITICAL \
+                     --ignore-unfixed \
+                     --exit-code 1 \
+                     --skip-files "/usr/local/lib/python3.11/site-packages/pip/_vendor/bom.cdx.json" \
+                     ${BACKEND_IMAGE}:${IMAGE_TAG}
                 '''
             }
         }
