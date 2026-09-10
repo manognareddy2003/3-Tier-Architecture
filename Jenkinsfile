@@ -189,6 +189,8 @@ pipeline {
             echo 'Pipeline completed successfully'
 
             sh '''
+                export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
                 echo "Backend image created:"
                 docker images ${BACKEND_IMAGE}:${IMAGE_TAG}
 
