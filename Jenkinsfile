@@ -151,17 +151,14 @@ pipeline {
                 '''
             }
         }
-
         stage('Deploy Application') {
             steps {
-                echo 'Deploying full 3-tier application with Docker Compose'
+                echo 'Updating the existing 3-tier-architecture stack'
 
                 sh '''
                     export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
-                    docker compose down || true
-
-                    docker compose up -d --build
+                    docker compose -p 3-tier-architecture up -d --build
                 '''
             }
         }
@@ -174,7 +171,7 @@ pipeline {
                     export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
                     echo "Checking containers..."
-                    docker compose ps
+                docker compose -p 3-tier-architecture ps
 
                     echo "Checking backend health..."
                     curl --fail http://127.0.0.1:5001/api/health
