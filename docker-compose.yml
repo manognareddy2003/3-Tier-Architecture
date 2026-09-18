@@ -29,12 +29,11 @@ services:
     container_name: claims-backend
 
     environment:
-      DB_HOST: database
-      DB_NAME: claimsdb
-      DB_USER: claimsuser
-      DB_PASSWORD: claimspassword
-      DB_PORT: 5432
-
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_PORT: ${DB_PORT}
     ports:
       - "5001:5000"
 
