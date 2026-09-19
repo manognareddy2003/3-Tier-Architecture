@@ -1,0 +1,11 @@
+backend:
+  replicaCount: 1
+
+frontend:
+  replicaCount: 1
+  image:
+    tag: usecase5-api-v2
+
+postgres:
+  persistence:
+    size: 1Gi

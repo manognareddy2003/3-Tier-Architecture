@@ -1,0 +1,31 @@
+imagePullSecrets: []
+
+backend:
+  replicaCount: 1
+  image:
+    repository: demo.goharbor.io/midhtech-3-tier/3-tier-backend
+    tag: ci-16
+    pullPolicy: IfNotPresent
+  port: 5000
+  healthPath: /api/health
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: 3-tier-frontend
+    tag: ci-31
+    pullPolicy: IfNotPresent
+  port: 8080
+  service:
+    type: ClusterIP
+
+postgres:
+  image:
+    repository: postgres
+    tag: 16-alpine
+    pullPolicy: IfNotPresent
+  port: 5432
+  existingSecret: postgres-secret
+  persistence:
+    size: 1Gi
+    storageClass: ""
