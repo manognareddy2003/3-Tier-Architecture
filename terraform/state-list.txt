@@ -1,0 +1,3 @@
+aws_subnet.claims_lab
+aws_vpc.claims_lab
+local_file.lab_note
