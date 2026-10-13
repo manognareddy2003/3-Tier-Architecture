@@ -1,0 +1,25 @@
+Use Case 7 - Controlled Failure and Recovery
+
+Failure:
+Ansible attempted to connect to 127.0.0.1 using SSH.
+
+Error:
+Connection refused on port 22.
+Host marked UNREACHABLE.
+
+Root Cause:
+The deliberately incorrect inventory specified
+ansible_connection=ssh instead of local connection.
+
+Recovery:
+Restored the original inventory hosts.ini
+containing localhost ansible_connection=local.
+
+Validation:
+Ansible ping succeeded.
+Operational playbook completed successfully.
+Second execution reported changed=0.
+
+Conclusion:
+Inventory configuration caused the connectivity failure.
+Correcting the inventory restored normal operations.

@@ -1,0 +1,13 @@
+
+PLAY [Secure Vault Secret Retrieval] *******************************************
+
+TASK [Read application secret from Vault securely] *****************************
+ok: [localhost]
+
+TASK [Confirm secret was retrieved without displaying it] **********************
+ok: [localhost] => {
+    "msg": "Vault secret retrieved successfully. Value is masked."
+}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0

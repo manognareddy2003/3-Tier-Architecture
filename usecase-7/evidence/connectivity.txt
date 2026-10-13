@@ -1,0 +1,7 @@
+localhost | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/Users/midhtech04/.venvs/ansible-usecase7/bin/python3.14"
+    },
+    "changed": false,
+    "ping": "pong"
+}

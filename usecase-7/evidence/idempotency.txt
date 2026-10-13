@@ -1,0 +1,11 @@
+
+PLAY [Automate Server Operations] **********************************************
+
+TASK [Create application configuration directory] ******************************
+ok: [localhost]
+
+TASK [Deploy application configuration] ****************************************
+ok: [localhost]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0

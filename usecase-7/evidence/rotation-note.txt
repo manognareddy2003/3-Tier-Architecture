@@ -1,0 +1,15 @@
+Use Case 7 - Vault Secret Rotation
+
+Secret path: secret/midhlab/app
+Initial version: 1
+Rotated version: 2
+
+Validation:
+- Vault metadata confirmed version 2.
+- Ansible retrieved the latest secret successfully.
+- Password was not displayed.
+- Playbook completed with changed=0 and failed=0.
+
+Security:
+- Disposable lab credentials used.
+- No secret values or Vault tokens stored in evidence.

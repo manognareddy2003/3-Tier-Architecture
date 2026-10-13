@@ -1,0 +1,20 @@
+---
+- name: Automate Server Operations
+  hosts: lab
+  gather_facts: false
+
+  tasks:
+    - name: Create application configuration directory
+      ansible.builtin.file:
+        path: /tmp/ansible-usecase7
+        state: directory
+        mode: '0755'
+
+    - name: Deploy application configuration
+      ansible.builtin.copy:
+        dest: /tmp/ansible-usecase7/app.conf
+        content: |
+          application=3-Tier-Architecture
+          environment=lab
+          monitoring=enabled
+        mode: '0644'
