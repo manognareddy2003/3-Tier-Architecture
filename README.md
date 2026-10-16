@@ -1,141 +1,188 @@
-# Use Case 8 — Observe, Alert, and Investigate the App
+# Use Case 9 — Simulate an Incident and Recover
 
 ## Overview
 
-In this use case, I implemented observability for a three-tier Claims Management application built using React, Flask, and PostgreSQL.
+In this use case, I simulated a controlled production-style incident in a three-tier Claims Management application built using React, Python Flask, and PostgreSQL.
 
-I used Prometheus to collect application metrics, Grafana to visualize health and performance, and Docker logs to investigate application activity.
+I intentionally stopped the backend Docker container, investigated the service outage, restored the backend, and verified application recovery.
 
-I also configured an availability alert, simulated a backend failure, verified that monitoring detected the outage, and restored the application.
+I also documented the incident timeline, root cause analysis (RCA), and recovery procedures.
 
 ## Objectives
 
-- Verify application health and metrics endpoints.
-- Monitor backend availability, request traffic, HTTP errors, and latency.
-- Configure Prometheus and Grafana.
-- Investigate application logs.
-- Create and test an availability alert.
-- Simulate a backend outage and confirm recovery.
-- Document the investigation and troubleshooting process.
+- Simulate a safe backend application outage.
+- Detect application unavailability.
+- Investigate Docker container status and application logs.
+- Recover the backend service.
+- Verify application health after recovery.
+- Document incident timeline and root cause.
+- Create a recovery runbook to support future incidents.
 
 ## Prerequisites
 
-- macOS and VS Code
-- Docker Desktop
-- Git and GitHub
-- Python 3 and pip
-- Three-tier Claims Management application
-- Flask backend, React frontend, PostgreSQL database
+- VS Code and Terminal
+- Docker Desktop and Docker Compose
+- Python Flask backend
+- React frontend
+- PostgreSQL database
+- Prometheus and Grafana (optional monitoring)
+- Existing 3-Tier Architecture project
 
-## Tools Used
+## Application Architecture
 
-| Tool | Purpose |
-|---|---|
-| Prometheus | Metrics collection and PromQL |
-| Grafana | Dashboards and alerting |
-| Python Prometheus Client | Exposing backend metrics |
-| Docker | Running application and monitoring containers |
-| Docker Logs | Application log investigation |
-| Git and GitHub | Source control |
+The application contains three services:
+
+| Component | Technology | Port |
+|-----------|------------|------|
+| Frontend | React | 5173 |
+| Backend | Python Flask | 5001 |
+| Database | PostgreSQL | 5432 |
+
+Docker Compose manages the application services.
 
 ## Implementation
 
-### Step 1 — Health and Metrics
+### Step 1 — Verify Application Status
 
-I verified the Flask health endpoint:
+Checked running Docker containers:
 
-`curl -i http://localhost:5001/api/health`
+```bash
+docker compose ps
+```
 
-The application returned HTTP 200 with a healthy status.
+Identified the backend health endpoint:
 
-I instrumented the backend using `prometheus-client` and exposed a `/metrics` endpoint.
+```bash
+grep -nE '@app.route|@.*route' backend/app.py
+```
 
-### Step 2 — Prometheus
-
-I configured Prometheus to scrape:
-
-`host.docker.internal:5001/metrics`
-
-I verified that the `claims-backend` target was UP.
-
-PromQL:
-
-`up{job="claims-backend"}`
-
-### Step 3 — Grafana Dashboard
-
-I created the dashboard **Use Case 8 - Claims Management Observability** with four panels:
-
-1. Claims Backend Availability
-2. HTTP Request Traffic
-3. HTTP 5xx Errors
-4. P95 Response Latency
-
-The dashboard was exported to `usecase-8/grafana/application-observability.json`.
-
-### Step 4 — Log Investigation
-
-I searched backend logs using:
-
-`docker logs --tail 500 --timestamps claims-backend`
-
-I saved the log evidence in the `usecase-8/evidence` directory.
-
-### Step 5 — Availability Alert
-
-I created the Grafana alert **Claims Backend Unavailable**.
-
-Query: `up{job="claims-backend"}`
-
-Condition: **IS BELOW 1**
-
-The exported alert definition is stored in `usecase-8/grafana/backend-alert-rule.json`.
-
-### Step 6 — Controlled Failure Test
-
-I stopped the backend using:
-
-`docker stop claims-backend`
-
-Prometheus detected the target as DOWN, and Grafana changed the alert state to Firing.
-
-I recovered the application using:
-
-`docker start claims-backend`
-
-The health endpoint returned HTTP 200, Prometheus returned to UP, and Grafana returned to Normal.
-
-### Step 7 — Incident Investigation
-
-I documented the first three investigation checks, backend logs, failure evidence, root cause, recovery, and prevention steps.
-
-Report: `usecase-8/evidence/incident-investigation.md`
-
-## Issues and Limitations
-
-I encountered Docker configuration issues, Grafana query configuration difficulties, log-search filtering issues, and SMTP notification problems.
-
-The SMTP configuration caused a Grafana restart loop. I restored the previously working Grafana container.
-
-**Email notification delivery was not verified.** Structured request-ID log correlation was also not demonstrated.
-
-## Project Structure
+Correct health endpoint:
 
 ```text
-usecase-8/
-├── prometheus/
-│   └── prometheus.yml
-├── grafana/
-│   ├── application-observability.json
-│   └── backend-alert-rule.json
-└── evidence/
-    ├── backend-investigation.log
-    ├── health-request-logs.txt
-    └── incident-investigation.md
+http://localhost:5001/api/health
 ```
+
+### Step 2 — Simulate an Incident
+
+Stopped the backend container intentionally:
+
+```bash
+docker compose stop backend
+```
+
+The claims-backend container stopped successfully.
+
+### Step 3 — Detect and Investigate
+
+Tested the backend health endpoint:
+
+```bash
+curl -i --max-time 5 http://localhost:5001/api/health
+```
+
+Observed:
+
+```text
+curl: (7) Failed to connect to localhost port 5001
+```
+
+This confirmed that the backend was unavailable.
+
+### Step 4 — Recover the Application
+
+Restarted the backend:
+
+```bash
+docker compose start backend
+```
+
+Docker reported that the claims-backend container started successfully.
+
+### Step 5 — Verify Recovery
+
+Executed:
+
+```bash
+curl -i http://localhost:5001/api/health
+docker compose ps
+docker compose logs --tail=30 backend
+```
+
+Observed:
+
+```text
+HTTP/1.1 200 OK
+
+{
+  "service": "claims-backend",
+  "status": "healthy"
+}
+```
+
+The backend, database, and frontend containers were running.
+
+### Step 6 — Root Cause Analysis
+
+**Incident:** Backend application unavailable.
+
+**Root cause:** Intentional shutdown of the backend container during the controlled simulation.
+
+**Impact:** Requests to the backend could not connect while the container was stopped.
+
+**Resolution:** Restarted the backend container using Docker Compose.
+
+**Verification:** Received HTTP 200 from the health endpoint.
+
+An earlier HTTP 500 response from `/api/claims` was also observed in logs, but it was not established as part of this simulated outage.
+
+### Step 7 — Prevention and Runbook
+
+Reviewed the Docker Compose configuration and verified that the backend already uses:
+
+```yaml
+restart: unless-stopped
+```
+
+The backend also depends on the PostgreSQL database health status.
+
+Created a recovery runbook covering incident detection, investigation, recovery, and verification.
+
+A deliberate `docker compose stop` is not automatically reversed by the restart policy.
+
+## Evidence
+
+Incident evidence and recovery logs are stored in:
+
+`usecase-9/evidence/`
+
+Files include:
+
+- `incident-timeline.md`
+- `backend-recovery-logs.txt`
+- `health-after-recovery.txt`
+- `recovery-status.txt`
+
+## Documentation
+
+- [Incident Report](usecase-9/incident-report.md)
+- [Incident Timeline](usecase-9/evidence/incident-timeline.md)
+- [Recovery Runbook](usecase-9/recovery-runbook.md)
+
+## Issues and Resolutions
+
+| Issue | Resolution |
+|-------|------------|
+| Port 8000 connection refused | Identified the actual backend port, 5001 |
+| `/health` returned HTTP 404 | Found the correct endpoint, `/api/health` |
+| Backend connection refused during simulation | Restarted the backend container |
+| Recovery needed verification | Confirmed HTTP 200 and healthy JSON response |
 
 ## Outcome
 
-I successfully demonstrated application health monitoring, metrics collection, dashboard visualization, log investigation, alert firing, and recovery using Prometheus, Grafana, Docker, and Flask.
+Successfully simulated a controlled backend outage and recovered the Claims Management application.
 
-The implementation and evidence are maintained in the `usecase-8` Git branch.
+Confirmed that the backend health endpoint returned HTTP 200 after recovery.
+
+Documented the incident, root cause analysis, recovery steps, and prevention recommendations.
+
+**Note:** Automated recovery and Grafana alert firing were not demonstrated as part of this exercise.

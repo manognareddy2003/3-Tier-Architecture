@@ -1,0 +1,4 @@
+NAME              IMAGE                          COMMAND                  SERVICE    CREATED       STATUS                       PORTS
+claims-backend    3-tier-architecture-backend    "python app.py"          backend    2 days ago    Up 2 minutes                 0.0.0.0:5001->5000/tcp, [::]:5001->5000/tcp
+claims-database   postgres:16-alpine             "docker-entrypoint.s…"   database   4 weeks ago   Up About an hour (healthy)   5432/tcp
+claims-frontend   3-tier-architecture-frontend   "/docker-entrypoint.…"   frontend   4 weeks ago   Up About an hour             0.0.0.0:5173->8080/tcp, [::]:5173->8080/tcp

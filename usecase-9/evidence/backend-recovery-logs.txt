@@ -1,0 +1,100 @@
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:29:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:29:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:30:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:30:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:30:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:30:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:31:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:31:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:31:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:31:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:32:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:32:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:32:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:32:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:33:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:33:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:33:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:33:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:34:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:34:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:34:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:34:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:35:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:35:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:35:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:35:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:36:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:36:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:36:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:36:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:37:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:37:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:37:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:37:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:38:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:38:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:38:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:38:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:39:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:39:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:39:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:39:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:40:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:40:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:40:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:40:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:41:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:41:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:41:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:41:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:42:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:42:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:42:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:42:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:43:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:43:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:43:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:43:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:44:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:44:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:44:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:44:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:45:07] "[33mGET /health HTTP/1.1[0m" 404 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:45:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:45:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:45:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:45:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:46:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:46:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:46:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:46:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:47:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:47:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:47:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:47:43] "[33mGET / HTTP/1.1[0m" 404 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:47:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:48:07] "[35m[1mGET /api/claims HTTP/1.1[0m" 500 -
+claims-backend  | 172.18.0.1 - - [16/Oct/2026 10:48:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  |  * Serving Flask app 'app'
+claims-backend  |  * Debug mode: on
+claims-backend  | [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+claims-backend  |  * Running on all addresses (0.0.0.0)
+claims-backend  |  * Running on http://127.0.0.1:5000
+claims-backend  |  * Running on http://172.18.0.2:5000
+claims-backend  | [33mPress CTRL+C to quit[0m
+claims-backend  |  * Restarting with stat
+claims-backend  |  * Debugger is active!
+claims-backend  |  * Debugger PIN: 925-341-464
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:48:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:48:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:48:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:03] "GET /api/health HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:23] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:24] "GET /api/health HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:36] "GET /api/health HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:38] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:49:53] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:50:08] "GET /metrics HTTP/1.1" 200 -
+claims-backend  | 192.168.65.1 - - [16/Oct/2026 10:50:23] "GET /metrics HTTP/1.1" 200 -
