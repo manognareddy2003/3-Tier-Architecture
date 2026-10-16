@@ -3,9 +3,63 @@ from flask_cors import CORS
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from werkzeug.security import generate_password_hash, check_password_hash
+import time
+from flask import g, Response
+from prometheus_client import (
+    Counter,
+    Histogram,
+    generate_latest,
+    CONTENT_TYPE_LATEST
+)
 
 app = Flask(__name__)
 CORS(app)
+# Prometheus metrics
+
+REQUEST_COUNT = Counter(
+    "app_http_requests_total",
+    "Total number of HTTP requests",
+    ["method", "endpoint", "status"]
+)
+
+REQUEST_LATENCY = Histogram(
+    "app_http_request_duration_seconds",
+    "HTTP request duration in seconds",
+    ["method", "endpoint"]
+)
+
+
+@app.before_request
+def before_request_metrics():
+    g.request_start_time = time.perf_counter()
+
+
+@app.after_request
+def after_request_metrics(response):
+    if request.path == "/metrics":
+        return response
+
+    endpoint = (
+        request.url_rule.rule
+        if request.url_rule
+        else "unmatched"
+    )
+
+    REQUEST_COUNT.labels(
+        request.method,
+        endpoint,
+        str(response.status_code)
+    ).inc()
+
+    if hasattr(g, "request_start_time"):
+        duration = time.perf_counter() - g.request_start_time
+
+        REQUEST_LATENCY.labels(
+            request.method,
+            endpoint
+        ).observe(duration)
+
+    return response
 
 DB_CONFIG = {
     "host": "localhost",
@@ -26,6 +80,14 @@ def health():
         "status": "healthy",
         "service": "claims-backend"
     })
+    # Prometheus metrics endpoint
+
+@app.route("/metrics")
+def metrics():
+    return Response(
+        generate_latest(),
+        content_type=CONTENT_TYPE_LATEST
+    )
 
 
 @app.route("/api/claims")

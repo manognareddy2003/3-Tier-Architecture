@@ -1,0 +1,63 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: claims-backend-alerts
+      folder: Use Case 8 Alerts
+      interval: 1m
+      rules:
+        - uid: dg1a2wkpf29kwf
+          title: Claims Backend Unavailable
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: dg16tx9joedj4d
+              model:
+                editorMode: code
+                expr: up{job="claims-backend"}
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: adtjmqz
+          panelId: 1
+          noDataState: Alerting
+          execErrState: Error
+          for: 1m
+          annotations:
+            __dashboardUid__: adtjmqz
+            __panelId__: "1"
+            description: Prometheus detected that the claims-backend monitoring target is DOWN. Check the backend container, /api/health endpoint, Prometheus target status, and Docker application logs. Investigate recent changes and restore service availability.
+            summary: Claims Management backend is unavailable.
+          isPaused: false
+          notification_settings:
+            receiver: Claims Backend Alerts
