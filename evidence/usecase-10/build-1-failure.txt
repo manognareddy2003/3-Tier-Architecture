@@ -1,0 +1,13 @@
+Started by user Ambati Naga Manogna Reddy
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Still waiting to schedule task
+‘Jenkins’ doesn’t have label ‘uc10-missing-agent’
+Pausing (shutting down)
+Resuming build at Mon Oct 26 09:44:21 IST 2026 after Jenkins restart
+Ready to run at Mon Oct 26 09:44:24 IST 2026
+Aborted by Ambati Naga Manogna Reddy
+[Pipeline] // node
+[Pipeline] End of Pipeline
+org.jenkinsci.plugins.workflow.actions.ErrorAction$ErrorId: 70b16f67-38cc-487a-9c50-bdfef610e7c1
+Finished: ABORTED

@@ -1,0 +1,19 @@
+Started by user Ambati Naga Manogna Reddy
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /Users/midhtech04/.jenkins/workspace/UseCase-10-Agent-Troubleshooting
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Test Application)
+[Pipeline] echo
+Starting application test...
+[Pipeline] echo
+Application code is working
+[Pipeline] echo
+Test completed successfully
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS
