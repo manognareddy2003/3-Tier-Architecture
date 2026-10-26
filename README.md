@@ -1,160 +1,92 @@
-## Use Case 11 — Fix ImagePullBackOff and Registry Access
+# Use Case 11 — Fix ImagePullBackOff and Registry Access
 
-### Objective
-Troubleshoot Kubernetes image-pull failures using
-pod status, events, and registry configuration checks.
+## Objective
+Diagnose and resolve a Kubernetes ImagePullBackOff error by investigating pod events, identifying an invalid image tag, and restoring a healthy deployment.
 
-### Problem
-The Kubernetes deployment failed because the
-configured nginx image tag did not exist.
+## Environment
+- Project: 3-Tier-Architecture
+- Kubernetes: Docker Desktop (kind)
+- Kubernetes version: v1.36.1
+- Tools: Docker Desktop, kubectl, VS Code
+- Namespace: default
+- Application: nginx
+- Deployment: imagepull-demo
 
-### Root Cause
-Invalid image tag caused ErrImagePull and ImagePullBackOff.
+## Problem Statement
+A Kubernetes deployment was deliberately configured with an invalid nginx image tag. Kubernetes could not download the image, resulting in ErrImagePull followed by ImagePullBackOff.
 
-### Resolution
-- Inspected pod events using kubectl describe.
-- Identified the nonexistent image tag.
-- Checked registry secrets and imagePullSecrets.
-- Updated the image to nginx:stable.
-- Redeployed the application.
-- Verified the pod reached 1/1 Running.
-- Confirmed successful rollout.
+## Steps Performed
 
-### Final Outcome
-**Use Case 11 — SUCCESS (Image Tag Troubleshooting)**
+### 1. Verify Kubernetes
+```bash
+kubectl get nodes
+kubectl cluster-info
+```
+Confirmed the Kubernetes cluster was reachable and the control-plane node was Ready.
 
-[View Complete Use Case 11 Documentation](usecase-11/README.md)
+### 2. Deploy an Invalid Image
+Initially configured `deployment.yaml` with:
 
-[View Use Case 11 Evidence](usecase-11/evidence/)
-
-> Note: Private registry authentication was not tested.
-
-# Use Case 10 — Troubleshoot Jenkins Agent Failure
-
-## Overview
-
-This use case demonstrates how to troubleshoot and recover a Jenkins CI/CD pipeline that cannot execute because of an unavailable agent label.
-
-The implementation uses the existing 3-Tier-Architecture project and a dedicated Jenkins troubleshooting pipeline.
-
-## Objectives
-
-- Identify Jenkins agent scheduling failures.
-- Verify Jenkins node availability and executor configuration.
-- Reproduce a controlled agent-label mismatch.
-- Diagnose the failure through Jenkins Console Output.
-- Correct the agent configuration.
-- Rerun the pipeline and verify successful execution.
-- Document the root cause, recovery, and prevention measures.
-
-## Tools Used
-
-- Git and GitHub
-- Jenkins
-- Jenkins Built-In Node
-- macOS
-- VS Code
-
-## Implementation
-
-### Step 1 — Verify Jenkins Nodes
-
-Opened **Manage Jenkins → Nodes** and inspected the Built-In Node.
-
-Verified that the node was online with two configured executors.
-
-### Step 2 — Create a Troubleshooting Pipeline
-
-Created a separate Jenkins job:
-
-`UseCase-10-Agent-Troubleshooting`
-
-### Step 3 — Simulate Agent Failure
-
-Configured an unavailable agent label:
-
-```groovy
-agent {
-    label 'uc10-missing-agent'
-}
+```yaml
+image: nginx:usecase11-invalid-tag-20261026
+imagePullPolicy: Always
 ```
 
-Triggered Build #1 and observed the pipeline waiting for an available agent.
+Deployed the configuration:
 
-### Step 4 — Investigate the Failure
-
-Jenkins Console Output showed:
-
-```text
-Still waiting to schedule task
-'Jenkins' doesn't have label 'uc10-missing-agent'
+```bash
+kubectl apply -f usecase-11/deployment.yaml
 ```
 
-The pipeline could not reach the test stage because no node matched the requested agent label.
+### 3. Identify the Failure
+```bash
+kubectl get pods -l app=imagepull-demo
+kubectl describe pods -l app=imagepull-demo
+```
+Observed ErrImagePull and ImagePullBackOff. Kubernetes events indicated that the requested image tag was not found.
 
-### Step 5 — Correct the Agent Configuration
+### 4. Check Registry Authentication
+```bash
+kubectl get secrets -n default
+kubectl get deployment imagepull-demo -o yaml | grep -A 5 imagePullSecrets
+```
+No secrets were found in the default namespace, and the deployment had no explicit imagePullSecrets. Because the test used a public nginx image, registry authentication was not the cause of failure.
 
-Updated the agent configuration to:
+### 5. Fix the Image Tag
+Updated `deployment.yaml` to:
 
-```groovy
-agent {
-    label 'built-in'
-}
+```yaml
+image: nginx:stable
 ```
 
-This allowed the pipeline to run on the available Built-In Node.
+Applied the corrected deployment:
 
-### Step 6 — Verify Recovery
-
-Triggered Jenkins Build #3.
-
-The console output confirmed:
-
-```text
-Running on Jenkins
-Starting application test...
-Application code is working
-Test completed successfully
-Finished: SUCCESS
+```bash
+kubectl apply -f usecase-11/deployment.yaml
 ```
 
-The test stage used demonstration echo commands rather than real application unit tests.
-
-## Failure and Recovery Evidence
-
-### Agent Scheduling Failure — Build #1
-
-![Jenkins Agent Failure](evidence/usecase-10/01-agent-failure.png)
-
-### Successful Pipeline — Build #3
-
-![Jenkins Pipeline Success](evidence/usecase-10/03-pipeline-success.png)
-
-## Console Logs
-
-- [Build #1 Failure Log](evidence/usecase-10/build-1-failure.txt)
-- [Build #3 Success Log](evidence/usecase-10/build-3-success.txt)
+### 6. Verify Recovery
+```bash
+kubectl get pods -l app=imagepull-demo
+kubectl rollout status deployment/imagepull-demo --timeout=120s
+```
+Result: Pod became 1/1 Running and the deployment successfully rolled out.
 
 ## Root Cause
+The deployment referenced a nonexistent Docker Hub nginx image tag. Kubernetes was unable to retrieve the image manifest. This was an image-tag issue rather than an imagePullSecret or registry-permission issue.
 
-The Jenkins pipeline specified an unavailable agent label, preventing the scheduler from assigning the job to an eligible node.
+## Resolution
+Replaced the invalid nginx image tag with `nginx:stable`, applied the deployment, and verified that the replacement pod reached the Running state.
 
-This was an infrastructure scheduling problem, not an application code defect.
+## Evidence
+- [Failure pod description](usecase-11/evidence/pod-failure-description.txt)
+- [Failure pod status](usecase-11/evidence/pod-failure-status.txt)
+- [Success pod status](usecase-11/evidence/pod-success-status.txt)
+- [Successful rollout](usecase-11/evidence/rollout-success.txt)
+- [Deployment success details](usecase-11/evidence/deployment-success.txt)
 
-## Resolution and Prevention
-
-- Corrected the Jenkins agent label to `built-in`.
-- Verified that an eligible node could execute the pipeline.
-- Confirmed successful execution after correcting the configuration.
-- Recommended validating agent labels, node availability, and executor capacity before troubleshooting application code.
-
-## Detailed Documentation
-
-[View Complete Use Case 10 Evidence](USE_CASE_10_EVIDENCE.md)
+## Scope Note
+Private-registry authentication and imagePullSecret creation were reviewed conceptually but not tested in this exercise.
 
 ## Final Outcome
-
-**Use Case 10 — SUCCESS**
-
-The controlled Jenkins agent scheduling failure was reproduced, diagnosed, corrected, and verified through a successful pipeline execution.
-
+**SUCCESS — The controlled ImagePullBackOff scenario was reproduced, diagnosed using Kubernetes events, corrected, and verified through a successful deployment rollout.**
