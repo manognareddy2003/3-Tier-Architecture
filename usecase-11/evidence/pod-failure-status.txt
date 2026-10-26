@@ -1,0 +1,2 @@
+NAME                              READY   STATUS             RESTARTS   AGE   IP            NODE                    NOMINATED NODE   READINESS GATES
+imagepull-demo-6b9cc5b769-jwf9x   0/1     ImagePullBackOff   0          13m   10.244.0.24   desktop-control-plane   <none>           <none>

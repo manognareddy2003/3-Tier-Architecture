@@ -126,3 +126,34 @@ This was an infrastructure scheduling problem, not an application code defect.
 **Use Case 10 — SUCCESS**
 
 The controlled Jenkins agent scheduling failure was reproduced, diagnosed, corrected, and verified through a successful pipeline execution.
+
+## Use Case 11 — Fix ImagePullBackOff and Registry Access
+
+### Objective
+Troubleshoot Kubernetes image-pull failures using
+pod status, events, and registry configuration checks.
+
+### Problem
+The Kubernetes deployment failed because the
+configured nginx image tag did not exist.
+
+### Root Cause
+Invalid image tag caused ErrImagePull and ImagePullBackOff.
+
+### Resolution
+- Inspected pod events using kubectl describe.
+- Identified the nonexistent image tag.
+- Checked registry secrets and imagePullSecrets.
+- Updated the image to nginx:stable.
+- Redeployed the application.
+- Verified the pod reached 1/1 Running.
+- Confirmed successful rollout.
+
+### Final Outcome
+**Use Case 11 — SUCCESS (Image Tag Troubleshooting)**
+
+[View Complete Use Case 11 Documentation](usecase-11/README.md)
+
+[View Use Case 11 Evidence](usecase-11/evidence/)
+
+> Note: Private registry authentication was not tested.

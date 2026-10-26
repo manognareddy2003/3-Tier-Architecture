@@ -1,0 +1,2 @@
+NAME                              READY   STATUS    RESTARTS   AGE     IP            NODE                    NOMINATED NODE   READINESS GATES
+imagepull-demo-6c54c46586-xhzl5   1/1     Running   0          2m45s   10.244.0.25   desktop-control-plane   <none>           <none>

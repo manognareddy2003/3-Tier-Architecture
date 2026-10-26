@@ -1,0 +1,35 @@
+Name:                   imagepull-demo
+Namespace:              default
+CreationTimestamp:      Mon, 26 Oct 2026 11:41:32 +0530
+Labels:                 app=imagepull-demo
+Annotations:            deployment.kubernetes.io/revision: 2
+Selector:               app=imagepull-demo
+Replicas:               1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=imagepull-demo
+  Containers:
+   nginx:
+    Image:         nginx:stable
+    Port:          80/TCP
+    Host Port:     0/TCP
+    Environment:   <none>
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  imagepull-demo-6b9cc5b769 (0/0 replicas created)
+NewReplicaSet:   imagepull-demo-6c54c46586 (1/1 replicas created)
+Events:
+  Type    Reason             Age    From                   Message
+  ----    ------             ----   ----                   -------
+  Normal  ScalingReplicaSet  19m    deployment-controller  Scaled up replica set imagepull-demo-6b9cc5b769 from 0 to 1
+  Normal  ScalingReplicaSet  2m58s  deployment-controller  Scaled up replica set imagepull-demo-6c54c46586 from 0 to 1
+  Normal  ScalingReplicaSet  2m50s  deployment-controller  Scaled down replica set imagepull-demo-6b9cc5b769 from 1 to 0
