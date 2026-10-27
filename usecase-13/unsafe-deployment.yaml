@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unsafe-nginx
+  namespace: policy-lab
+  labels:
+    app: unsafe-nginx
+    team: devops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: unsafe-nginx
+  template:
+    metadata:
+      labels:
+        app: unsafe-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - containerPort: 80
