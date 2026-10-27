@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: "2026-10-27T12:47:41Z"
+  labels:
+    app: claims-blue
+  name: claims-active
+  namespace: usecase-14
+  resourceVersion: "419334"
+  uid: 488f7db2-75b6-41f2-a615-6002fa028158
+spec:
+  clusterIP: 10.96.60.186
+  clusterIPs:
+  - 10.96.60.186
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - port: 5000
+    protocol: TCP
+    targetPort: 5000
+  selector:
+    app: claims-blue
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

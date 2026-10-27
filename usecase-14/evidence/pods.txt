@@ -1,0 +1,2 @@
+NAME                           READY   STATUS    RESTARTS   AGE   IP            NODE                    NOMINATED NODE   READINESS GATES
+claims-blue-6874c654f8-mrt6z   1/1     Running   0          32m   10.244.0.38   desktop-control-plane   <none>           <none>

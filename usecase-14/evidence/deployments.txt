@@ -1,0 +1,3 @@
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+claims-blue    1/1     1            1           40m
+claims-green   0/0     0            0           28m
