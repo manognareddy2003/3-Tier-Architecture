@@ -1,320 +1,218 @@
-# Use Case 12: Rotate Secrets Without Breaking the App
+# Use Case 13: Add Policy as Code for Kubernetes Deployments
 
 ## 1. Objective
 
-Rotate a Kubernetes application Secret safely, restart the application, verify successful loading of the new Secret, monitor application health, simulate a configuration failure, and restore the application.
+Implement Policy as Code using Kyverno to prevent Kubernetes deployments that violate organizational security requirements.
 
-## 2. Tools and Technologies
+The exercise demonstrates how unsafe Kubernetes deployments are rejected and how corrected deployments are successfully admitted.
 
-- Kubernetes — Container orchestration
-- kubectl — Kubernetes command-line tool
-- Docker Desktop Kubernetes — Local Kubernetes cluster
-- Nginx — Demo application
-- Kubernetes Secrets — Sensitive configuration storage
-- VS Code — Documentation
-- Git and GitHub — Version control and evidence storage
+## 2. Tools Used
+
+- Kubernetes (Docker Desktop)
+- kubectl
+- Helm
+- Kyverno
+- Docker
+- VS Code
+- Nginx
 
 ## 3. Prerequisites
 
-Before starting, the following prerequisites were verified:
+- Running Kubernetes cluster
+- Working kubectl connection
+- Helm installed
+- Docker Desktop running
+- Access to a terminal
 
-- kubectl installed successfully
-- Kubernetes cluster accessible
-- Control-plane node in Ready status
-- Existing workloads running
-- Separate namespace available for the lab
+## 4. Kyverno Installation
 
-Verification commands:
-
-```bash
-kubectl version --client
-kubectl get nodes
-kubectl get pods -A
-```
-
-**Result:** Prerequisites verified successfully.
-
-## 4. Create a Namespace
-
-A dedicated namespace was created to isolate the lab from other applications.
+Add the Kyverno Helm repository:
 
 ```bash
-kubectl create namespace usecase-12
-kubectl get namespace usecase-12
+helm repo add kyverno https://kyverno.github.io/kyverno/
+helm repo update
+helm search repo kyverno/kyverno
 ```
 
-**Result:** Namespace `usecase-12` created and Active.
-
-## 5. Create a Kubernetes Secret
-
-Created a dummy application password using a Kubernetes Secret.
+Install Kyverno:
 
 ```bash
-kubectl create secret generic app-secret \
-  --from-literal=password='DemoPass123' \
-  -n usecase-12
+helm install kyverno kyverno/kyverno \
+  --namespace kyverno \
+  --create-namespace \
+  --version 3.9.2
 ```
 
-Verified its existence:
+Verify installation:
 
 ```bash
-kubectl get secrets -n usecase-12
+kubectl get pods -n kyverno
+helm list -n kyverno
 ```
 
-**Result:** `app-secret` created successfully with one data field.
-
-**Security note:** Passwords used in this lab are dummy values. Production passwords must never be committed, included in screenshots, or exposed in command histories.
-
-## 6. Deploy the Application
-
-Created an Nginx Deployment named `secret-demo`.
-
-The deployment reads its password through the environment variable `APP_PASSWORD`, using the Kubernetes Secret `app-secret`.
-
-Relevant configuration:
-
-```yaml
-env:
-  - name: APP_PASSWORD
-    valueFrom:
-      secretKeyRef:
-        name: app-secret
-        key: password
-```
-
-A readiness probe was configured on HTTP port 80.
-
-Verification:
+## 5. Create Kubernetes Namespace
 
 ```bash
-kubectl get pods -n usecase-12
-kubectl rollout status deployment/secret-demo -n usecase-12
+kubectl create namespace policy-lab
 ```
 
-**Result:** Application deployed successfully, pod Running and Ready (1/1).
+## 6. Create Kyverno Security Policy
 
-## 7. Verify Baseline Application Health
+Created `require-team-label.yaml` using the `NamespacedValidatingPolicy` resource.
 
-Checked deployment availability:
+The policy requires Deployments in `policy-lab` to contain a non-empty `team` label.
+
+Validate and apply the policy:
 
 ```bash
-kubectl get deployment secret-demo -n usecase-12
+kubectl apply --dry-run=server -f require-team-label.yaml
+kubectl apply -f require-team-label.yaml
 ```
 
-Checked application logs:
+## 7. Test Unsafe Deployment
+
+Created `unsafe-deployment.yaml` without the required `team` label.
+
+Executed:
 
 ```bash
-kubectl logs deployment/secret-demo \
-  -n usecase-12 --tail=20
+kubectl apply --dry-run=server -f unsafe-deployment.yaml
 ```
 
-Verified HTTP health:
+**Result: Rejected by Kyverno.**
 
-```bash
-kubectl exec -n usecase-12 deployment/secret-demo \
-  -- wget -q -O /dev/null http://127.0.0.1/ \
-  && echo "Application HTTP check: PASS"
-```
-
-**Result:** HTTP health check passed. Nginx returned HTTP 200 responses.
-
-## 8. Rotate the Kubernetes Secret
-
-Updated the dummy password from `DemoPass123` to `DemoPass456`.
-
-```bash
-kubectl patch secret app-secret \
-  -n usecase-12 --type=merge \
-  -p '{"stringData":{"password":"DemoPass456"}}'
-```
-
-Verified the Secret metadata:
-
-```bash
-kubectl get secret app-secret -n usecase-12
-kubectl get secret app-secret -n usecase-12 \
-  -o jsonpath='{.metadata.resourceVersion}'
-```
-
-**Result:** Secret patched successfully.
-
-The observed Kubernetes resource version after updating the Secret was `359013`.
-
-## 9. Restart the Application
-
-Because the application consumes the Secret through an environment variable, the running container must be replaced to load the updated Secret.
-
-```bash
-kubectl rollout restart deployment/secret-demo \
-  -n usecase-12
-```
-
-Verified the rollout:
-
-```bash
-kubectl rollout status deployment/secret-demo \
-  -n usecase-12 --timeout=120s
-
-kubectl get pods -n usecase-12
-```
-
-**Result:** Deployment rolled out successfully, and the replacement pod reached Ready status.
-
-## 10. Verify the Rotated Secret
-
-Verified that the application container loaded the rotated dummy password without printing its environment variable value.
-
-```bash
-kubectl exec -n usecase-12 deployment/secret-demo \
-  -- sh -c 'if [ "$APP_PASSWORD" = "DemoPass456" ]; then
-    echo "Secret rotation verification: PASS"
-  else
-    echo "Secret rotation verification: FAIL"
-    exit 1
-  fi'
-```
-
-Checked HTTP health again:
-
-```bash
-kubectl exec -n usecase-12 deployment/secret-demo \
-  -- wget -q -O /dev/null http://127.0.0.1/ \
-  && echo "Application health after rotation: PASS"
-```
-
-Checked Deployment readiness:
-
-```bash
-kubectl get deployment secret-demo -n usecase-12
-```
-
-**Results:**
-- Secret rotation verification: PASS
-- Application HTTP health: PASS
-- Deployment availability: 1/1
-
-## 11. Controlled Failure Simulation
-
-Simulated a configuration failure by changing the Deployment's Secret reference from `app-secret` to `missing-demo-secret`.
-
-```bash
-kubectl patch deployment secret-demo \
-  -n usecase-12 --type=json \
-  -p='[{"op":"replace","path":"/spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name","value":"missing-demo-secret"}]'
-```
-
-Checked pod status and Kubernetes events:
-
-```bash
-kubectl get pods -n usecase-12
-
-kubectl get events -n usecase-12 \
-  --sort-by=.lastTimestamp
-```
-
-**Observed error:**
+Error:
 
 ```text
-Warning Failed
-Error: secret "missing-demo-secret" not found
+Policy require-team-label failed:
+Deployment blocked: required 'team' label is missing.
 ```
 
-### Root Cause
+## 8. Fix the Deployment
 
-The Deployment referenced a Kubernetes Secret that did not exist in the namespace.
+Added the required label:
 
-As a result, Kubernetes could not inject the required environment variable into the replacement pod.
+```yaml
+metadata:
+  labels:
+    app: unsafe-nginx
+    team: devops
+```
 
-## 12. Troubleshooting and Recovery
-
-Restored the correct Secret reference:
+Retested:
 
 ```bash
-kubectl patch deployment secret-demo \
-  -n usecase-12 --type=json \
-  -p='[{"op":"replace","path":"/spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name","value":"app-secret"}]'
+kubectl apply --dry-run=server -f unsafe-deployment.yaml
 ```
 
-Verified successful rollout:
+**Result: Validation successful.**
+
+## 9. Deploy the Corrected Application
 
 ```bash
-kubectl rollout status deployment/secret-demo \
-  -n usecase-12 --timeout=120s
+kubectl apply -f unsafe-deployment.yaml
+kubectl get deployments -n policy-lab
+kubectl get pods -n policy-lab
 ```
 
-Checked pods:
+**Result: Deployment and Pod reached Ready status.**
+
+## 10. Verify Nginx Application
+
+Started port forwarding:
 
 ```bash
-kubectl get pods -n usecase-12
+kubectl port-forward -n policy-lab deployment/unsafe-nginx 8085:80
 ```
 
-Verified application recovery:
+In another terminal:
 
 ```bash
-kubectl exec -n usecase-12 deployment/secret-demo \
-  -- wget -q -O /dev/null http://127.0.0.1/ \
-  && echo "Application recovery: PASS"
+curl -i http://127.0.0.1:8085
 ```
 
-**Recovery result:**
-- Valid Secret reference restored
-- Deployment rollout successful
-- Pod Running and Ready (1/1)
-- Application recovery: PASS
+**Result: HTTP/1.1 200 OK**
 
+Nginx returned the welcome page.
 
-## 13. Screenshot Evidence
+## 11. Verify Policy and Deployment
+
+```bash
+kubectl get deployment unsafe-nginx -n policy-lab --show-labels
+kubectl get namespacedvalidatingpolicy -n policy-lab
+kubectl rollout status deployment/unsafe-nginx -n policy-lab
+```
+
+Verification results:
+
+- Required label: `team=devops`
+- Policy: `require-team-label`
+- Policy ready: `true`
+- Deployment: Successfully rolled out
+
+## 12. Troubleshooting
+
+### Issue 1: Kyverno ImagePullBackOff
+
+**Problem:** Kyverno controllers could not download container images.
+
+**Error:** `unexpected EOF`
+
+**Resolution:** Downloaded the required Kyverno images with Docker and restarted the affected controllers. Verified that all four controllers reached Running status.
+
+### Issue 2: Kyverno Admission Controller Initialization Failure
+
+**Problem:** Admission Controller initialization container failed to pull `kyvernopre:v1.19.2`.
+
+**Resolution:** Downloaded the initialization image, restarted the Admission Controller Deployment, and verified successful rollout.
+
+### Issue 3: wget Command Not Found
+
+**Problem:** The Nginx container did not contain the `wget` executable.
+
+**Resolution:** Used Kubernetes port forwarding and curl from the Mac terminal.
+
+### Issue 4: Port 8080 Conflict
+
+**Problem:** HTTP requests to port 8080 reached Jenkins and returned HTTP 403.
+
+**Resolution:** Changed the local port-forwarding port to 8085.
+
+**Result:** Nginx returned HTTP 200 OK.
+
+## 13. Final Outcome
+
+- Kyverno installed successfully.
+- A namespaced Kubernetes security policy was created.
+- Unsafe Deployment was rejected.
+- Corrected Deployment was accepted.
+- Nginx application deployed successfully.
+- HTTP endpoint returned 200 OK.
+- Required labels and policy readiness were verified.
+
+**Conclusion:** Policy as Code was successfully demonstrated using Kyverno to prevent Deployments missing the required `team` label in the test namespace.
+## 14. Screenshot Evidence
 
 ### 1. Kubernetes Prerequisites
-![Kubernetes prerequisites](usecase-12/screenshots/01-prerequisites.png)
+![Kubernetes prerequisites](usecase-13/screenshots/01-prerequisites.png)
 
-### 2. Namespace Creation
-![Namespace creation](usecase-12/screenshots/02-namespace.png)
+### 2. Kyverno Installation
+![Kyverno installation](usecase-13/screenshots/02-kyverno-installation.png)
 
-### 3. Kubernetes Secret Creation
-![Secret creation](usecase-12/screenshots/03-secret-created.png)
+### 3. Security Policy Creation
+![Policy creation](usecase-13/screenshots/03-policy-created.png)
 
-### 4. Application Deployment
-![Application deployment](usecase-12/screenshots/04-deployment.png)
+### 4. Unsafe Deployment Rejected
+![Unsafe deployment rejection](usecase-13/screenshots/04-unsafe-rejected.png)
 
-### 5. Baseline Application Health
-![Baseline health](usecase-12/screenshots/05-baseline-health.png)
+### 5. Corrected Deployment Accepted
+![Corrected deployment accepted](usecase-13/screenshots/05-corrected-accepted.png)
 
-### 6. Secret Rotation
-![Secret rotation](usecase-12/screenshots/06-secret-rotation.png)
+### 6. Deployment Running
+![Deployment running](usecase-13/screenshots/06-deployment-running.png)
 
-### 7. Deployment Restart and Rollout
-![Deployment rollout](usecase-12/screenshots/07-rollout.png)
+### 7. Nginx HTTP Verification
+![Nginx HTTP 200 OK](usecase-13/screenshots/07-nginx-http-200.png)
 
-### 8. Post-Rotation Verification
-![Post-rotation verification](usecase-12/screenshots/08-post-rotation.png)
-
-### 9. Controlled Failure and Troubleshooting
-![Missing Secret failure](usecase-12/screenshots/09-failure.png)
-
-### 10. Successful Application Recovery
-![Application recovery](usecase-12/screenshots/10-recovery.png)
-  
-## 14. Limitations
-
-This exercise used a demonstration Nginx application.
-
-Nginx successfully loaded the Secret into an environment variable, but did not authenticate against a database, API, or other dependent service using that password.
-
-Therefore:
-
-- Kubernetes Secret injection was tested.
-- Secret update and rollout were tested.
-- HTTP availability was tested.
-- Missing Secret troubleshooting and recovery were tested.
-- Actual dependent-service authentication was not tested.
-- Vault and external secret synchronization were not tested.
-- A production secret rotation was not performed.
-
-The controlled failure tested a missing Secret reference rather than an invalid password rejected by a dependent service.
-
-## 15. Key Learnings
-
-- Kubernetes Secrets can separate sensitive configuration from application manifests.
-- Environment-variable-based Secret consumers require a container restart to load updated values.
-- Rollout
+### 8. Final Policy Verification
+![Final verification](usecase-13/screenshots/08-final-verification.png)
