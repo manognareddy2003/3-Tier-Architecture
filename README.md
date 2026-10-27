@@ -1,218 +1,86 @@
-# Use Case 13: Add Policy as Code for Kubernetes Deployments
+# Use Case 14: Implement Blue-Green Deployment
 
-## 1. Objective
+## Objective
+Implement a controlled Blue-Green deployment for the Claims backend application using Kubernetes, test the new version, simulate failure, and demonstrate rollback.
 
-Implement Policy as Code using Kyverno to prevent Kubernetes deployments that violate organizational security requirements.
+## Prerequisites
+- Docker Desktop
+- Kubernetes cluster
+- kubectl CLI
+- Claims backend Docker images
+- Working Claims application
 
-The exercise demonstrates how unsafe Kubernetes deployments are rejected and how corrected deployments are successfully admitted.
-
-## 2. Tools Used
-
-- Kubernetes (Docker Desktop)
-- kubectl
-- Helm
-- Kyverno
+## Tools Used
 - Docker
+- Kubernetes
+- kubectl
+- Harbor Container Registry
 - VS Code
-- Nginx
+- curl
 
-## 3. Prerequisites
+## Implementation Steps
 
-- Running Kubernetes cluster
-- Working kubectl connection
-- Helm installed
-- Docker Desktop running
-- Access to a terminal
+### Step 1: Verify Prerequisites
+Verified Docker, kubectl, Kubernetes nodes, and existing deployments.
 
-## 4. Kyverno Installation
+### Step 2: Deploy Blue Version
+Created the usecase-14 namespace and deployed the stable Claims backend using the ci-16 image.
 
-Add the Kyverno Helm repository:
+Verified that the Blue pod was running and the health endpoint returned HTTP 200.
 
-```bash
-helm repo add kyverno https://kyverno.github.io/kyverno/
-helm repo update
-helm search repo kyverno/kyverno
-```
+### Step 3: Deploy Green Version
+Imported the ci-17 Docker image into the Kubernetes node.
 
-Install Kyverno:
+Created claims-green and verified its health endpoint returned HTTP 200.
 
-```bash
-helm install kyverno kyverno/kyverno \
-  --namespace kyverno \
-  --create-namespace \
-  --version 3.9.2
-```
+### Step 4: Switch Traffic
+Created the claims-active Kubernetes Service.
 
-Verify installation:
+Initially routed traffic to Blue, then updated the Service selector to claims-green.
 
-```bash
-kubectl get pods -n kyverno
-helm list -n kyverno
-```
+Verified Green routing using EndpointSlice and the application health endpoint.
 
-## 5. Create Kubernetes Namespace
+### Step 5: Simulate Failure and Roll Back
+Scaled the Green deployment to zero replicas to simulate unavailability.
 
-```bash
-kubectl create namespace policy-lab
-```
+Changed the claims-active Service selector back to claims-blue.
 
-## 6. Create Kyverno Security Policy
+Verified that application traffic returned to the stable Blue version.
 
-Created `require-team-label.yaml` using the `NamespacedValidatingPolicy` resource.
+### Step 6: Verify Recovery
+Confirmed:
+- Blue deployment: 1/1 Ready
+- Green deployment: 0/0 (intentionally stopped)
+- Active Service selector: app=claims-blue
+- Application health: HTTP 200 OK
+- Backend logs: No startup errors observed
 
-The policy requires Deployments in `policy-lab` to contain a non-empty `team` label.
+### Step 7: Collect Evidence
+Saved deployment status, pod information, Service configuration, backend logs, and EndpointSlice information.
 
-Validate and apply the policy:
+## Troubleshooting
+1. ErrImagePull caused by incorrect image registry references.
+2. Harbor registry returned an internal server error.
+3. Used locally cached and imported Docker images.
+4. Resolved port-forward conflicts by using another available local port.
 
-```bash
-kubectl apply --dry-run=server -f require-team-label.yaml
-kubectl apply -f require-team-label.yaml
-```
+## Final Result
+Successfully demonstrated Blue-Green deployment, controlled traffic switching, failure simulation, rollback, and application recovery.
 
-## 7. Test Unsafe Deployment
+Note: This lab did not measure production traffic percentages, latency, error rates, or SLO burn rates.
 
-Created `unsafe-deployment.yaml` without the required `team` label.
+## Evidence
+- [Deployment Status](evidence/deployments.txt)
+- [Pod Status](evidence/pods.txt)
+- [Service Configuration](evidence/claims-active-service.yaml)
+- [Blue Application Logs](evidence/blue-logs.txt)
+- [Endpoint Information](evidence/endpoints.txt)
 
-Executed:
+## Screenshots
+Execution screenshots are stored in the screenshots directory when added.
 
-```bash
-kubectl apply --dry-run=server -f unsafe-deployment.yaml
-```
+---
 
-**Result: Rejected by Kyverno.**
+## Use Case 14 Project Files
 
-Error:
-
-```text
-Policy require-team-label failed:
-Deployment blocked: required 'team' label is missing.
-```
-
-## 8. Fix the Deployment
-
-Added the required label:
-
-```yaml
-metadata:
-  labels:
-    app: unsafe-nginx
-    team: devops
-```
-
-Retested:
-
-```bash
-kubectl apply --dry-run=server -f unsafe-deployment.yaml
-```
-
-**Result: Validation successful.**
-
-## 9. Deploy the Corrected Application
-
-```bash
-kubectl apply -f unsafe-deployment.yaml
-kubectl get deployments -n policy-lab
-kubectl get pods -n policy-lab
-```
-
-**Result: Deployment and Pod reached Ready status.**
-
-## 10. Verify Nginx Application
-
-Started port forwarding:
-
-```bash
-kubectl port-forward -n policy-lab deployment/unsafe-nginx 8085:80
-```
-
-In another terminal:
-
-```bash
-curl -i http://127.0.0.1:8085
-```
-
-**Result: HTTP/1.1 200 OK**
-
-Nginx returned the welcome page.
-
-## 11. Verify Policy and Deployment
-
-```bash
-kubectl get deployment unsafe-nginx -n policy-lab --show-labels
-kubectl get namespacedvalidatingpolicy -n policy-lab
-kubectl rollout status deployment/unsafe-nginx -n policy-lab
-```
-
-Verification results:
-
-- Required label: `team=devops`
-- Policy: `require-team-label`
-- Policy ready: `true`
-- Deployment: Successfully rolled out
-
-## 12. Troubleshooting
-
-### Issue 1: Kyverno ImagePullBackOff
-
-**Problem:** Kyverno controllers could not download container images.
-
-**Error:** `unexpected EOF`
-
-**Resolution:** Downloaded the required Kyverno images with Docker and restarted the affected controllers. Verified that all four controllers reached Running status.
-
-### Issue 2: Kyverno Admission Controller Initialization Failure
-
-**Problem:** Admission Controller initialization container failed to pull `kyvernopre:v1.19.2`.
-
-**Resolution:** Downloaded the initialization image, restarted the Admission Controller Deployment, and verified successful rollout.
-
-### Issue 3: wget Command Not Found
-
-**Problem:** The Nginx container did not contain the `wget` executable.
-
-**Resolution:** Used Kubernetes port forwarding and curl from the Mac terminal.
-
-### Issue 4: Port 8080 Conflict
-
-**Problem:** HTTP requests to port 8080 reached Jenkins and returned HTTP 403.
-
-**Resolution:** Changed the local port-forwarding port to 8085.
-
-**Result:** Nginx returned HTTP 200 OK.
-
-## 13. Final Outcome
-
-- Kyverno installed successfully.
-- A namespaced Kubernetes security policy was created.
-- Unsafe Deployment was rejected.
-- Corrected Deployment was accepted.
-- Nginx application deployed successfully.
-- HTTP endpoint returned 200 OK.
-- Required labels and policy readiness were verified.
-
-**Conclusion:** Policy as Code was successfully demonstrated using Kyverno to prevent Deployments missing the required `team` label in the test namespace.
-## 14. Screenshot Evidence
-
-### 1. Kubernetes Prerequisites
-![Kubernetes prerequisites](usecase-13/screenshots/01-prerequisites.png)
-
-### 2. Kyverno Installation
-![Kyverno installation](usecase-13/screenshots/02-kyverno-installation.png)
-
-### 3. Security Policy Creation
-![Policy creation](usecase-13/screenshots/03-policy-created.png)
-
-### 4. Unsafe Deployment Rejected
-![Unsafe deployment rejection](usecase-13/screenshots/04-unsafe-rejected.png)
-
-### 5. Corrected Deployment Accepted
-![Corrected deployment accepted](usecase-13/screenshots/05-corrected-accepted.png)
-
-### 6. Deployment Running
-![Deployment running](usecase-13/screenshots/06-deployment-running.png)
-
-### 7. Nginx HTTP Verification
-![Nginx HTTP 200 OK](usecase-13/screenshots/07-nginx-http-200.png)
-
-### 8. Final Policy Verification
-![Final verification](usecase-13/screenshots/08-final-verification.png)
+[View Use Case 14 Documentation and Evidence](usecase-14/README.md)
