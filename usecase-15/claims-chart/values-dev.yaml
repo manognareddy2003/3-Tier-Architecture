@@ -1,0 +1,10 @@
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+env:
+  LOG_LEVEL: DEBUG
+  APP_ENV: dev

@@ -84,3 +84,21 @@ Execution screenshots are stored in the screenshots directory when added.
 ## Use Case 14 Project Files
 
 [View Use Case 14 Documentation and Evidence](usecase-14/README.md)
+
+---
+
+## Use Case 15: Design Multi-Environment Promotion
+
+Designed and deployed separate Dev, QA, and Stage environments using Helm and Kubernetes.
+
+- Shared immutable SHA256 container image across environments
+- Environment-specific replicas, CPU, memory, and log levels
+- Separate Kubernetes namespaces
+- Manual Stage deployment approval
+- Successful rollback and restoration across Dev, QA, and Stage
+- 33 hands-on evidence screenshots
+
+### Use Case 15 Documentation and Evidence
+
+[View Use Case 15 Documentation and Screenshots](usecase-15/README.md)
+
