@@ -1,26 +1,79 @@
-# 3-Tier Architecture — DevOps Hands-on Use Cases
+# Use Case 15: Design Multi-Environment Promotion
 
-This repository contains hands-on DevOps projects.
-Each use case has its own README.md, configuration
-files, and supporting evidence.
+## Objective
+Design and validate environment-specific deployments for Dev, QA, and Stage using Helm and Kubernetes.
 
-## Use Cases
+## Tools Used
+- Docker
+- Kubernetes
+- Helm
+- kubectl
+- Bash
+- VS Code
 
-| Use Case | Description | Documentation |
-|---|---|---|
-| Use Case 7 | Ansible Automation | Documentation pending |
-| Use Case 8 | Monitoring and Observability | [Project Files](usecase-8/) |
-| Use Case 9 | Incident Recovery | [Project Files](usecase-9/) |
-| Use Case 10 | CI/CD Pipeline | [Evidence](evidence/usecase-10/) |
-| Use Case 11 | Private Registry | [View](usecase-11/README.md) |
-| Use Case 12 | Kubernetes Configuration | [View](usecase-12/README.md) |
-| Use Case 13 | Kubernetes Security | [View](usecase-13/README.md) |
-| Use Case 14 | Blue-Green Deployment | [View](usecase-14/README.md) |
-| Use Case 15 | Multi-Environment Promotion | [View](usecase-15/README.md) |
+## Environment Configuration
 
-## Repository Structure
+| Setting | Dev | QA | Stage |
+|---|---|---|---|
+| Namespace | claims-dev | claims-qa | claims-stage |
+| Replicas | 1 | 2 | 3 |
+| CPU Request | 100m | 200m | 300m |
+| Memory Request | 128Mi | 256Mi | 512Mi |
+| LOG_LEVEL | DEBUG | INFO | WARN |
+| APP_ENV | dev | qa | stage |
+| Image | Same SHA256 digest | Same SHA256 digest | Same SHA256 digest |
 
-Each use case is maintained in its own directory.
+## Implementation Steps
 
-Open the corresponding folder to view its
-implementation steps, commands, and evidence.
+1. Created an environment configuration matrix.
+2. Created a Helm chart using `helm create claims-chart`.
+3. Created common and environment-specific values files.
+4. Configured an immutable Nginx image digest.
+5. Deployed the application to separate Kubernetes namespaces.
+6. Implemented a local manual approval script for Stage promotion.
+7. Verified replicas, resource requests, image digests, and environment variables.
+8. Tested rollback and restoration across all three environments.
+
+## Helm Values Files
+- `claims-chart/values-common.yaml`
+- `claims-chart/values-dev.yaml`
+- `claims-chart/values-qa.yaml`
+- `claims-chart/values-stage.yaml`
+
+## Deployment Verification
+
+Dev:
+- Helm release: uc15-dev
+- Replicas: 1/1
+
+QA:
+- Helm release: uc15-qa
+- Replicas: 2/2
+
+Stage:
+- Helm release: uc15-stage
+- Replicas: 3/3
+
+## Stage Approval
+The `approve-stage.sh` script requires an explicit yes/no response before Stage deployment.
+
+## Rollback Testing
+- Dev: Rollback and restoration successful.
+- QA: Rollback and restoration successful.
+- Stage: Manual rollback approval tested, rollback and restoration successful.
+
+All environments were restored to their updated configurations.
+
+## Troubleshooting
+- Docker daemon connection issue.
+- Missing local Nginx image.
+- Missing QA namespace.
+- VS Code `code` command unavailable in PATH.
+- Missing environment variables in the original Helm deployment template.
+- Kubernetes connection refused after restarting the Mac.
+
+## Result
+Successfully demonstrated multi-environment Helm configuration, immutable image promotion, environment isolation, approval-controlled Stage changes, and rollback recovery.
+
+## Scope Notes
+This lab uses Nginx as a demonstration application. Production secret management, database isolation, and CI/CD-enforced approval controls were not implemented.
