@@ -1,79 +1,225 @@
-# Use Case 15: Design Multi-Environment Promotion
+
+# Use Case 16: Detect and Fix Configuration Drift
 
 ## Objective
-Design and validate environment-specific deployments for Dev, QA, and Stage using Helm and Kubernetes.
+
+Detect configuration drift between an approved Git configuration and a live Kubernetes deployment, inspect the differences, and restore the desired state using Argo CD.
 
 ## Tools Used
-- Docker
-- Kubernetes
-- Helm
-- kubectl
-- Bash
-- VS Code
 
-## Environment Configuration
+- Git and GitLab – Version control and desired-state repository
+- Kubernetes – Container orchestration
+- kubectl – Kubernetes command-line management
+- Argo CD v3.5.3 – GitOps deployment and drift detection
+- Docker Desktop – Local Kubernetes environment
+- VS Code – Configuration management
+- Nginx 1.27-alpine – Demonstration workload
 
-| Setting | Dev | QA | Stage |
-|---|---|---|---|
-| Namespace | claims-dev | claims-qa | claims-stage |
-| Replicas | 1 | 2 | 3 |
-| CPU Request | 100m | 200m | 300m |
-| Memory Request | 128Mi | 256Mi | 512Mi |
-| LOG_LEVEL | DEBUG | INFO | WARN |
-| APP_ENV | dev | qa | stage |
-| Image | Same SHA256 digest | Same SHA256 digest | Same SHA256 digest |
+**Approach selected:** Argo CD-managed Kubernetes configuration rather than Terraform-managed AWS infrastructure.
+
+## Prerequisites
+
+1. Docker Desktop and Kubernetes running.
+2. Argo CD installed in the `argocd` namespace.
+3. GitLab repository access with a read-only deploy token.
+4. Git branch `usecase-16`.
+5. Kubernetes deployment manifest containing `replicas: 2`.
+
+## Project Structure
+
+```text
+usecase-16/
+├── README.md
+├── application.yaml
+├── manifests/
+│   └── deployment.yaml
+└── screenshots/
+    ├── 01-gitlab-repository-connected.png
+    ├── 02-before-initial-sync-outofsync.png
+    ├── 03-initial-sync-panel.png
+    ├── 04-initial-sync-success.png
+    ├── 05-initial-two-replicas.png
+    ├── 06-manual-scale-three-replicas.png
+    ├── 07-drift-detected-outofsync.png
+    ├── 08-drift-application-details.png
+    ├── 09-exact-drift-diff-three-vs-two.png
+    ├── 10-resync-success-synced-healthy.png
+    └── 11-final-restored-two-replicas.png
+```
 
 ## Implementation Steps
 
-1. Created an environment configuration matrix.
-2. Created a Helm chart using `helm create claims-chart`.
-3. Created common and environment-specific values files.
-4. Configured an immutable Nginx image digest.
-5. Deployed the application to separate Kubernetes namespaces.
-6. Implemented a local manual approval script for Stage promotion.
-7. Verified replicas, resource requests, image digests, and environment variables.
-8. Tested rollback and restoration across all three environments.
+### Step 1: Verify Argo CD
 
-## Helm Values Files
-- `claims-chart/values-common.yaml`
-- `claims-chart/values-dev.yaml`
-- `claims-chart/values-qa.yaml`
-- `claims-chart/values-stage.yaml`
+```bash
+kubectl get pods -n argocd
+```
 
-## Deployment Verification
+All seven Argo CD components were confirmed Running and Ready.
 
-Dev:
-- Helm release: uc15-dev
-- Replicas: 1/1
+### Step 2: Create and Validate the Deployment
 
-QA:
-- Helm release: uc15-qa
-- Replicas: 2/2
+The Kubernetes manifest was created at:
 
-Stage:
-- Helm release: uc15-stage
-- Replicas: 3/3
+`usecase-16/manifests/deployment.yaml`
 
-## Stage Approval
-The `approve-stage.sh` script requires an explicit yes/no response before Stage deployment.
+It defined an Nginx deployment named `drift-demo` with two replicas.
 
-## Rollback Testing
-- Dev: Rollback and restoration successful.
-- QA: Rollback and restoration successful.
-- Stage: Manual rollback approval tested, rollback and restoration successful.
+```bash
+kubectl apply --dry-run=client -f usecase-16/manifests/deployment.yaml
+```
 
-All environments were restored to their updated configurations.
+### Step 3: Create the Git Branch
+
+```bash
+git switch -c usecase-16
+git add usecase-16/manifests/deployment.yaml
+git commit -m "Use Case 16: Add Kubernetes configuration drift demo"
+git push -u gitlab usecase-16
+```
+
+### Step 4: Configure Argo CD
+
+Created `usecase-16/application.yaml` with:
+
+- Application: `usecase16-drift-demo`
+- Repository: `https://gitlab.com/midhtech-group4/3-tier-architecture.git`
+- Branch: `usecase-16`
+- Path: `usecase-16/manifests`
+- Destination namespace: `default`
+- Automatic synchronization: Disabled
+
+```bash
+kubectl apply --dry-run=client -f usecase-16/application.yaml
+kubectl apply -f usecase-16/application.yaml
+kubectl get applications -n argocd
+```
+
+### Step 5: Resolve GitLab Authentication
+
+Argo CD initially reported `ComparisonError` because it could not authenticate to the private GitLab repository.
+
+A GitLab deploy token with `read_repository` permission was created and configured in Argo CD under Settings → Repositories.
+
+After refreshing, Argo CD successfully retrieved the Git configuration.
+
+![Repository connected](usecase-16/screenshots/01-gitlab-repository-connected.png)
+
+### Step 6: Initial Synchronization
+
+Argo CD initially reported `OutOfSync` and `Missing` because the Deployment had not yet been created.
+
+![Initial out-of-sync](usecase-16/screenshots/02-before-initial-sync-outofsync.png)
+
+Manual synchronization was performed in the Argo CD UI, with automatic synchronization disabled.
+
+![Initial sync panel](usecase-16/screenshots/03-initial-sync-panel.png)
+
+![Initial sync success](usecase-16/screenshots/04-initial-sync-success.png)
+
+### Step 7: Verify Desired State
+
+```bash
+kubectl get deployment drift-demo -n default
+```
+
+Result:
+
+```text
+NAME         READY   UP-TO-DATE   AVAILABLE
+drift-demo   2/2     2            2
+```
+
+![Initial two replicas](usecase-16/screenshots/05-initial-two-replicas.png)
+
+### Step 8: Introduce Manual Drift
+
+The live Kubernetes deployment was intentionally scaled from two to three replicas.
+
+```bash
+kubectl scale deployment drift-demo --replicas=3 -n default
+kubectl get deployment drift-demo -n default
+```
+
+Result: `3/3` replicas running.
+
+No change was made to the approved GitLab manifest.
+
+![Manual drift](usecase-16/screenshots/06-manual-scale-three-replicas.png)
+
+### Step 9: Detect and Inspect Drift
+
+Argo CD was refreshed and reported:
+
+- Health: Healthy
+- Sync: OutOfSync
+
+![Drift detected](usecase-16/screenshots/07-drift-detected-outofsync.png)
+
+![Application details](usecase-16/screenshots/08-drift-application-details.png)
+
+The Deployment DIFF showed:
+
+- Live Kubernetes: `replicas: 3`
+- Approved Git configuration: `replicas: 2`
+
+![Exact difference](usecase-16/screenshots/09-exact-drift-diff-three-vs-two.png)
+
+### Step 10: Decide and Correct the Drift
+
+The manual change was not approved through Git.
+
+**Decision:** The GitLab desired state should win.
+
+Argo CD manual synchronization was used to restore the Deployment to the approved configuration. No manual `kubectl scale` correction was used.
+
+![Synchronization success](usecase-16/screenshots/10-resync-success-synced-healthy.png)
+
+### Step 11: Verify Final Clean State
+
+```bash
+kubectl get deployment drift-demo -n default
+```
+
+Final output:
+
+```text
+NAME         READY   UP-TO-DATE   AVAILABLE
+drift-demo   2/2     2            2
+```
+
+Argo CD reported **Synced** and **Healthy**.
+
+![Final state](usecase-16/screenshots/11-final-restored-two-replicas.png)
 
 ## Troubleshooting
-- Docker daemon connection issue.
-- Missing local Nginx image.
-- Missing QA namespace.
-- VS Code `code` command unavailable in PATH.
-- Missing environment variables in the original Helm deployment template.
-- Kubernetes connection refused after restarting the Mac.
 
-## Result
-Successfully demonstrated multi-environment Helm configuration, immutable image promotion, environment isolation, approval-controlled Stage changes, and rollback recovery.
+| Issue | Cause | Resolution |
+|---|---|---|
+| AWS credentials failed | Invalid or mismatched AWS authentication | Selected the Argo CD alternative permitted by the use case |
+| Argo CD sync was Unknown | GitLab private repository authentication failed | Configured a read-only GitLab deploy token |
+| Port 8080 unavailable | Local port already in use | Used another local port for Argo CD |
+| Initial Argo CD password unavailable | Password not saved | Retrieved the initial administrator credential locally |
+| Initial OutOfSync / Missing | Kubernetes Deployment did not exist | Performed initial Argo CD synchronization |
+| Drift detected | Live replicas differed from Git | Inspected DIFF and manually synchronized Argo CD |
 
-## Scope Notes
-This lab uses Nginx as a demonstration application. Production secret management, database isolation, and CI/CD-enforced approval controls were not implemented.
+## Final Results
+
+| Verification | Result |
+|---|---|
+| Desired Git replica count | 2 |
+| Initial live replica count | 2 |
+| Manual drift replica count | 3 |
+| Drift detection | Successful |
+| Exact difference inspection | Successful |
+| Correction method | Argo CD manual Sync |
+| Final replica count | 2 |
+| Final application status | Synced / Healthy |
+
+## Conclusion
+
+Use Case 16 was completed successfully using GitLab, Kubernetes, and Argo CD.
+
+The exercise demonstrated how unauthorized changes to a live Kubernetes environment can be detected, inspected, and repaired through the approved GitOps workflow.
+
+GitLab remained the source of truth, and the final Kubernetes configuration matched the approved manifest.
