@@ -1,0 +1,23 @@
+Use Case 17 - Backup and Restore Timing Evidence
+
+Database: usecase17_lab
+Table: public.backup_test
+Backup Tool: pg_dump
+Restore Tool: psql
+
+Backup Duration: 0.093 seconds
+Restore Duration: 0.023 seconds
+
+Before Deletion: 1 record
+After Deletion: 0 records
+After Restoration: 1 record
+
+Recovered ID: 1
+Recovered Customer: UseCase17_Test
+Recovered Amount: 5000.00
+Recovered Status: Pending
+
+Result: PostgreSQL database-level recovery successful.
+
+Note: These durations are measured command execution times.
+Application-level recovery was not measured.

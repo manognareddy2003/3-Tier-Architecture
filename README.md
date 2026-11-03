@@ -223,3 +223,7 @@ Use Case 16 was completed successfully using GitLab, Kubernetes, and Argo CD.
 The exercise demonstrated how unauthorized changes to a live Kubernetes environment can be detected, inspected, and repaired through the approved GitOps workflow.
 
 GitLab remained the source of truth, and the final Kubernetes configuration matched the approved manifest.
+
+## Next Use Case
+
+- [Use Case 17: Build Backup and Restore Evidence](usecase-17/README.md)

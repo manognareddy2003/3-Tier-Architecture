@@ -3,3 +3,7 @@ node_modules/
 venv/
 __pycache__/
 *.pyc
+# Use Case 17 - Database backup files
+/usecase-17/backups/*.sql
+/usecase-17/backups/*.dump
+/usecase-17/backups/*.backup
