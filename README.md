@@ -1,229 +1,183 @@
-
-# Use Case 16: Detect and Fix Configuration Drift
+# Use Case 17: Build Backup and Restore Evidence
 
 ## Objective
 
-Detect configuration drift between an approved Git configuration and a live Kubernetes deployment, inspect the differences, and restore the desired state using Argo CD.
+Create a backup of a small piece of application data, simulate controlled data loss, restore the backup, and verify recovery. This exercise uses an isolated PostgreSQL test database so existing Claims application records are not changed.
 
 ## Tools Used
 
-- Git and GitLab – Version control and desired-state repository
-- Kubernetes – Container orchestration
-- kubectl – Kubernetes command-line management
-- Argo CD v3.5.3 – GitOps deployment and drift detection
-- Docker Desktop – Local Kubernetes environment
-- VS Code – Configuration management
-- Nginx 1.27-alpine – Demonstration workload
+- PostgreSQL, `pg_dump`, and `psql`
+- Terminal for running commands and measuring time
+- Git, GitHub, and GitLab for version control and documentation
 
-**Approach selected:** Argo CD-managed Kubernetes configuration rather than Terraform-managed AWS infrastructure.
+Docker and `kubectl` were available, but were not used for this database recovery test. MinIO Client (`mc`) was not installed.
 
 ## Prerequisites
 
-1. Docker Desktop and Kubernetes running.
-2. Argo CD installed in the `argocd` namespace.
-3. GitLab repository access with a read-only deploy token.
-4. Git branch `usecase-16`.
-5. Kubernetes deployment manifest containing `replicas: 2`.
+- PostgreSQL is installed and running.
+- The PostgreSQL user `claimsuser` is available.
+- The isolated test database `usecase17_lab` has been created.
+- You have access to the `3-Tier-Architecture` project.
 
 ## Project Structure
 
 ```text
-usecase-16/
+usecase-17/
 ├── README.md
-├── application.yaml
-├── manifests/
-│   └── deployment.yaml
-└── screenshots/
-    ├── 01-gitlab-repository-connected.png
-    ├── 02-before-initial-sync-outofsync.png
-    ├── 03-initial-sync-panel.png
-    ├── 04-initial-sync-success.png
-    ├── 05-initial-two-replicas.png
-    ├── 06-manual-scale-three-replicas.png
-    ├── 07-drift-detected-outofsync.png
-    ├── 08-drift-application-details.png
-    ├── 09-exact-drift-diff-three-vs-two.png
-    ├── 10-resync-success-synced-healthy.png
-    └── 11-final-restored-two-replicas.png
+├── backups/
+│   └── backup_test.sql       # Local only; excluded from Git
+└── evidence/
+    ├── recovery-timing.txt
+    └── rto-rpo-report.md
 ```
 
 ## Implementation Steps
 
-### Step 1: Verify Argo CD
+### Step 1: Choose Safe Test Data
+
+The existing Claims application database contained `public.claims` and `public.users`. A separate database was used to avoid changing application records.
 
 ```bash
-kubectl get pods -n argocd
+createdb -U midhtech04 -O claimsuser usecase17_lab
 ```
 
-All seven Argo CD components were confirmed Running and Ready.
-
-### Step 2: Create and Validate the Deployment
-
-The Kubernetes manifest was created at:
-
-`usecase-16/manifests/deployment.yaml`
-
-It defined an Nginx deployment named `drift-demo` with two replicas.
+Create the test table:
 
 ```bash
-kubectl apply --dry-run=client -f usecase-16/manifests/deployment.yaml
+psql -U claimsuser -d usecase17_lab -c "CREATE TABLE IF NOT EXISTS backup_test (id INTEGER PRIMARY KEY, customer_name VARCHAR(100), amount NUMERIC(12,2), status VARCHAR(20));"
 ```
 
-### Step 3: Create the Git Branch
+Insert and check one test record:
 
 ```bash
-git switch -c usecase-16
-git add usecase-16/manifests/deployment.yaml
-git commit -m "Use Case 16: Add Kubernetes configuration drift demo"
-git push -u gitlab usecase-16
+psql -U claimsuser -d usecase17_lab -c "INSERT INTO backup_test (id, customer_name, amount, status) VALUES (1, 'UseCase17_Test', 5000.00, 'Pending');"
+psql -U claimsuser -d usecase17_lab -c "SELECT * FROM backup_test;"
 ```
 
-### Step 4: Configure Argo CD
+**Result:** One test record was present.
 
-Created `usecase-16/application.yaml` with:
-
-- Application: `usecase16-drift-demo`
-- Repository: `https://gitlab.com/midhtech-group4/3-tier-architecture.git`
-- Branch: `usecase-16`
-- Path: `usecase-16/manifests`
-- Destination namespace: `default`
-- Automatic synchronization: Disabled
+### Step 2: Create a PostgreSQL Backup
 
 ```bash
-kubectl apply --dry-run=client -f usecase-16/application.yaml
-kubectl apply -f usecase-16/application.yaml
-kubectl get applications -n argocd
+mkdir -p usecase-17/backups
+time pg_dump -U claimsuser -d usecase17_lab -t public.backup_test -f usecase-17/backups/backup_test.sql
 ```
 
-### Step 5: Resolve GitLab Authentication
-
-Argo CD initially reported `ComparisonError` because it could not authenticate to the private GitLab repository.
-
-A GitLab deploy token with `read_repository` permission was created and configured in Argo CD under Settings → Repositories.
-
-After refreshing, Argo CD successfully retrieved the Git configuration.
-
-![Repository connected](usecase-16/screenshots/01-gitlab-repository-connected.png)
-
-### Step 6: Initial Synchronization
-
-Argo CD initially reported `OutOfSync` and `Missing` because the Deployment had not yet been created.
-
-![Initial out-of-sync](usecase-16/screenshots/02-before-initial-sync-outofsync.png)
-
-Manual synchronization was performed in the Argo CD UI, with automatic synchronization disabled.
-
-![Initial sync panel](usecase-16/screenshots/03-initial-sync-panel.png)
-
-![Initial sync success](usecase-16/screenshots/04-initial-sync-success.png)
-
-### Step 7: Verify Desired State
+Check the backup file and its contents:
 
 ```bash
-kubectl get deployment drift-demo -n default
+ls -lh usecase-17/backups/backup_test.sql
+grep 'UseCase17_Test' usecase-17/backups/backup_test.sql
 ```
 
-Result:
+**Result:** The backup was created. Observed backup command duration was approximately **0.093 seconds**.
 
-```text
-NAME         READY   UP-TO-DATE   AVAILABLE
-drift-demo   2/2     2            2
-```
+### Step 3: Simulate Data Loss
 
-![Initial two replicas](usecase-16/screenshots/05-initial-two-replicas.png)
-
-### Step 8: Introduce Manual Drift
-
-The live Kubernetes deployment was intentionally scaled from two to three replicas.
+Delete only the isolated test record:
 
 ```bash
-kubectl scale deployment drift-demo --replicas=3 -n default
-kubectl get deployment drift-demo -n default
+psql -U claimsuser -d usecase17_lab -c "DELETE FROM public.backup_test WHERE id = 1 AND customer_name = 'UseCase17_Test' RETURNING *;"
+psql -U claimsuser -d usecase17_lab -c "SELECT * FROM public.backup_test;"
 ```
 
-Result: `3/3` replicas running.
+**Result:** The table showed `0 rows`.
 
-No change was made to the approved GitLab manifest.
+### Step 4: Restore from Backup
 
-![Manual drift](usecase-16/screenshots/06-manual-scale-three-replicas.png)
-
-### Step 9: Detect and Inspect Drift
-
-Argo CD was refreshed and reported:
-
-- Health: Healthy
-- Sync: OutOfSync
-
-![Drift detected](usecase-16/screenshots/07-drift-detected-outofsync.png)
-
-![Application details](usecase-16/screenshots/08-drift-application-details.png)
-
-The Deployment DIFF showed:
-
-- Live Kubernetes: `replicas: 3`
-- Approved Git configuration: `replicas: 2`
-
-![Exact difference](usecase-16/screenshots/09-exact-drift-diff-three-vs-two.png)
-
-### Step 10: Decide and Correct the Drift
-
-The manual change was not approved through Git.
-
-**Decision:** The GitLab desired state should win.
-
-Argo CD manual synchronization was used to restore the Deployment to the approved configuration. No manual `kubectl scale` correction was used.
-
-![Synchronization success](usecase-16/screenshots/10-resync-success-synced-healthy.png)
-
-### Step 11: Verify Final Clean State
+The SQL dump contains a `CREATE TABLE` statement. Remove the now-empty test table before restoring it:
 
 ```bash
-kubectl get deployment drift-demo -n default
+psql -U claimsuser -d usecase17_lab -c "DROP TABLE public.backup_test;"
+time psql -X -v ON_ERROR_STOP=1 -U claimsuser -d usecase17_lab -f usecase-17/backups/backup_test.sql
 ```
 
-Final output:
+The restore output included `CREATE TABLE`, `ALTER TABLE`, and `COPY 1`.
 
-```text
-NAME         READY   UP-TO-DATE   AVAILABLE
-drift-demo   2/2     2            2
+**Result:** Observed restore command duration was approximately **0.023 seconds**.
+
+### Step 5: Verify Recovery
+
+```bash
+psql -U claimsuser -d usecase17_lab -c "SELECT * FROM public.backup_test;"
 ```
 
-Argo CD reported **Synced** and **Healthy**.
+The recovered record was:
 
-![Final state](usecase-16/screenshots/11-final-restored-two-replicas.png)
+| ID | Customer | Amount | Status |
+|---|---|---:|---|
+| 1 | UseCase17_Test | 5000.00 | Pending |
+
+Database-level recovery succeeded. Application-level readability was not tested because the restore used an isolated lab database.
+
+### Step 6: Measure Duration
+
+| Operation | Observed command duration |
+|---|---:|
+| Backup | Approximately 0.093 seconds |
+| Restore | Approximately 0.023 seconds |
+
+These measurements cover command execution only, not complete service recovery.
+
+### Step 7: Explain RTO and RPO
+
+**RTO (Recovery Time Objective)** is the maximum acceptable time to restore a service after failure. The observed restore command took approximately 0.023 seconds; this is not a formal business RTO.
+
+**RPO (Recovery Point Objective)** is the maximum acceptable amount of data loss, measured in time. The original test record was recovered with no loss of test records. This exercise does not establish a production RPO because backup schedules and writes between backups were not tested.
 
 ## Troubleshooting
 
-| Issue | Cause | Resolution |
-|---|---|---|
-| AWS credentials failed | Invalid or mismatched AWS authentication | Selected the Argo CD alternative permitted by the use case |
-| Argo CD sync was Unknown | GitLab private repository authentication failed | Configured a read-only GitLab deploy token |
-| Port 8080 unavailable | Local port already in use | Used another local port for Argo CD |
-| Initial Argo CD password unavailable | Password not saved | Retrieved the initial administrator credential locally |
-| Initial OutOfSync / Missing | Kubernetes Deployment did not exist | Performed initial Argo CD synchronization |
-| Drift detected | Live replicas differed from Git | Inspected DIFF and manually synchronized Argo CD |
+### PostgreSQL role did not exist
 
-## Final Results
+The command using the `postgres` role returned:
 
-| Verification | Result |
-|---|---|
-| Desired Git replica count | 2 |
-| Initial live replica count | 2 |
-| Manual drift replica count | 3 |
-| Drift detection | Successful |
-| Exact difference inspection | Successful |
-| Correction method | Argo CD manual Sync |
-| Final replica count | 2 |
-| Final application status | Synced / Healthy |
+```text
+FATAL: role "postgres" does not exist
+```
 
-## Conclusion
+The existing PostgreSQL user `midhtech04` was used to connect.
 
-Use Case 16 was completed successfully using GitLab, Kubernetes, and Argo CD.
+### MinIO Client was unavailable
 
-The exercise demonstrated how unauthorized changes to a live Kubernetes environment can be detected, inspected, and repaired through the approved GitOps workflow.
+The terminal returned:
 
-GitLab remained the source of truth, and the final Kubernetes configuration matched the approved manifest.
+```text
+zsh: command not found: mc
+```
 
-## Next Use Case
+The exercise proceeded with PostgreSQL backup and restore. MinIO object-storage backup was not performed.
 
-- [Use Case 17: Build Backup and Restore Evidence](usecase-17/README.md)
+### Restore target
+
+A plain SQL table dump can conflict with an existing table because it includes `CREATE TABLE`. The empty lab table was dropped before restoration. The restore command explicitly named `usecase17_lab` to identify the target database.
+
+## Backup Artifact
+
+The backup is stored locally at:
+
+```text
+usecase-17/backups/backup_test.sql
+```
+
+It contains only the isolated test table and should remain excluded from Git.
+
+## Recovery Evidence
+
+Keep evidence showing:
+
+- The original test record
+- The backup command and backup file
+- The deleted record and `0 rows` result
+- The restore command output
+- The recovered test record
+- The backup and restore timings
+- The RTO/RPO explanation
+
+## Final Result
+
+The PostgreSQL backup and database-level restoration completed successfully. The exercise showed that a backup could be created, controlled data loss could be simulated, and the deleted test record could be recovered and verified.
+
+Application-level recovery, MinIO backup, Kubernetes backup Jobs, and production RTO/RPO validation were not tested.
+## Previous Use Case
+
+- [Use Case 16: Detect and Fix Configuration Drift](usecase-16/README.md)
