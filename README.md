@@ -259,3 +259,7 @@ Incident / Recovery
   ↓
 Platform Reuse
 ```
+
+## Use Case 18
+
+[Troubleshoot Logging Pipeline Failure](usecase-18/README.md) contains the local lab and verified troubleshooting report.
