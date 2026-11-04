@@ -29,13 +29,16 @@ Wait for `elasticsearch` to be healthy and `logstash` to be running. The first i
 
 ## Seven steps, one at a time
 
+Keep these commands in the same terminal. Give every run a new suffix so old Elasticsearch documents cannot be mistaken for new evidence.
+
 ### 1. Generate a known app log
 
 ```bash
-curl -fsS 'http://127.0.0.1:8000/emit?request_id=UC18-BASELINE'
+UC18_RUN_ID=$(date +%s)
+curl -fsS "http://127.0.0.1:8000/emit?request_id=UC18-BASELINE-${UC18_RUN_ID}"
 ```
 
-Record the service (`checkout-api`), environment (`lab`), version (`1.0.0`), and request ID (`UC18-BASELINE`). **Remaining after this step: 6.**
+Record the service (`checkout-api`), environment (`lab`), version (`1.0.0`), and generated request ID. **Remaining after this step: 6.**
 
 ### 2. Confirm the log exists at the source
 
@@ -44,12 +47,12 @@ docker compose logs app --tail=30
 docker compose exec app tail -n 5 /logs/app.log
 ```
 
-Both outputs should contain `UC18-BASELINE`. This proves the app emitted the event and the collector's input file contains it. **Remaining: 5.**
+Both outputs should contain `UC18-BASELINE-${UC18_RUN_ID}`. This proves the app emitted the event and the collector's input file contains it. **Remaining: 5.**
 
 ### 3. Search the normal destination
 
 ```bash
-python3 scripts/search.py logs-checkout-api UC18-BASELINE --wait 60
+python3 scripts/search.py logs-checkout-api "UC18-BASELINE-${UC18_RUN_ID}" --wait 60
 ```
 
 The result should show `service`, `environment`, `version`, `request_id`, and `message_text`. Elasticsearch uses a backing index named `.ds-logs-checkout-api-...` for the `logs-checkout-api` data stream. **Remaining: 4.**
@@ -61,8 +64,8 @@ Change only Logstash's target index and then emit a **new** event:
 ```bash
 TARGET_INDEX=logs-wrong-target docker compose up -d --force-recreate logstash
 docker compose logs logstash --tail=30
-curl -fsS 'http://127.0.0.1:8000/emit?request_id=UC18-MISSING'
-python3 scripts/search.py logs-checkout-api UC18-MISSING
+curl -fsS "http://127.0.0.1:8000/emit?request_id=UC18-MISSING-${UC18_RUN_ID}"
+python3 scripts/search.py logs-checkout-api "UC18-MISSING-${UC18_RUN_ID}"
 ```
 
 The last command should say `No log` and exit with status 1. The known event is missing from the expected destination. This fault is limited to the local lab. **Remaining: 3.**
@@ -73,7 +76,7 @@ The last command should say `No log` and exit with status 1. The known event is 
 docker compose logs app --tail=30
 docker compose exec app tail -n 5 /logs/app.log
 docker compose logs logstash --tail=50
-python3 scripts/search.py logs-wrong-target UC18-MISSING --wait 60
+python3 scripts/search.py logs-wrong-target "UC18-MISSING-${UC18_RUN_ID}" --wait 60
 ```
 
 The app and input file contain the request ID, Logstash runs, and the event is searchable in `logs-wrong-target`. The break is the **Logstash destination index setting**, not log generation or JSON parsing. If the wrong-index search fails, inspect Logstash errors and `logstash/pipeline.conf` before claiming that diagnosis. **Remaining: 2.**
@@ -85,11 +88,12 @@ Restore the expected index and use a fresh request ID:
 ```bash
 TARGET_INDEX=logs-checkout-api docker compose up -d --force-recreate logstash
 docker compose logs logstash --tail=30
-curl -fsS 'http://127.0.0.1:8000/emit?request_id=UC18-RECOVERED'
-python3 scripts/search.py logs-checkout-api UC18-RECOVERED --wait 60
+curl -fsS "http://127.0.0.1:8000/emit?request_id=UC18-RECOVERED-${UC18_RUN_ID}"
+python3 scripts/search.py logs-checkout-api "UC18-RECOVERED-${UC18_RUN_ID}" --wait 60
+python3 scripts/search.py logs-checkout-api "UC18-MISSING-${UC18_RUN_ID}"
 ```
 
-The fresh event must appear in `logs-checkout-api` with the expected fields. **Remaining: 1.**
+The fresh event must appear in `logs-checkout-api` with the expected fields. The previously missing request must still be absent there; the persistent Logstash file position prevents replay after restart. **Remaining: 1.**
 
 ### 7. Save the query and evidence
 
@@ -97,7 +101,7 @@ Reusable search query:
 
 ```json
 {
-  "query": {"term": {"request_id": "UC18-RECOVERED"}},
+  "query": {"term": {"request_id": "UC18-RECOVERED-<run-id>"}},
   "sort": [{"@timestamp": "desc"}]
 }
 ```

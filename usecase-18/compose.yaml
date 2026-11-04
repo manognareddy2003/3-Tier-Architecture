@@ -31,6 +31,7 @@ services:
       LS_JAVA_OPTS: -Xms256m -Xmx256m
     volumes:
       - app_logs:/logs:ro
+      - logstash_data:/usr/share/logstash/data
       - ./logstash:/usr/share/logstash/pipeline:ro
     depends_on:
       elasticsearch:
@@ -38,3 +39,4 @@ services:
 
 volumes:
   app_logs:
+  logstash_data:
