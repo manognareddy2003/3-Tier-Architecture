@@ -1,0 +1,5 @@
+NAME                                 READY   STATUS    RESTARTS   AGE     IP            NODE                    NOMINATED NODE   READINESS GATES
+uc18-alloy-8dcb6c9d-c9jgg            2/2     Running   0          3m39s   10.244.0.46   desktop-control-plane   <none>           <none>
+uc18-grafana-5648f5846d-gkztg        1/1     Running   0          161m    10.244.0.44   desktop-control-plane   <none>           <none>
+uc18-loki-0                          2/2     Running   0          7h29m   10.244.0.42   desktop-control-plane   <none>           <none>
+uc18-loki-gateway-5967bb4bd8-gxr8n   2/2     Running   0          7h29m   10.244.0.40   desktop-control-plane   <none>           <none>

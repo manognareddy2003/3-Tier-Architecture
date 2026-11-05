@@ -1,0 +1,10 @@
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        uid: loki
+        access: proxy
+        url: http://uc18-loki-gateway.uc18-logging.svc.cluster.local
+        isDefault: true

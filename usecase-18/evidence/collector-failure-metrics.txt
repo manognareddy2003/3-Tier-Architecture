@@ -1,0 +1,7 @@
+loki_write_batch_retries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local"} 8
+loki_write_dropped_entries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local",reason="batch_too_large"} 0
+loki_write_dropped_entries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local",reason="ingester_error"} 0
+loki_write_dropped_entries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local",reason="queue_is_full"} 0
+loki_write_dropped_entries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local",reason="rate_limited"} 0
+loki_write_dropped_entries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local",reason="stream_limited"} 0
+loki_write_sent_entries_total{component_id="loki.write.local",component_path="/",host="uc18-loki-gateway-missing.uc18-logging.svc.cluster.local"} 0

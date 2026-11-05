@@ -1,3 +1,5 @@
+**Use Case 18:** [Troubleshoot Logging Pipeline Failure](usecase-18/README.md)
+
 # Use Case 17: Build Backup and Restore Evidence
 
 ## Objective

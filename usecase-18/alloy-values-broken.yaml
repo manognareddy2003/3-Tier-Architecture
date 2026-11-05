@@ -1,0 +1,62 @@
+controller:
+  type: deployment
+  replicas: 1
+
+alloy:
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+
+      discovery.relabel "claims_backend" {
+        targets = discovery.kubernetes.pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          regex = "claims-dev"
+          action = "keep"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          regex = "backend-.*"
+          action = "keep"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label = "namespace"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label = "pod"
+        }
+
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label = "container"
+        }
+
+        rule {
+          target_label = "service"
+          replacement = "claims-backend"
+        }
+
+        rule {
+          target_label = "environment"
+          replacement = "dev"
+        }
+      }
+
+      loki.source.kubernetes "claims_backend" {
+        targets = discovery.relabel.claims_backend.output
+        forward_to = [loki.write.local.receiver]
+      }
+
+      loki.write "local" {
+        endpoint {
+          url = "http://uc18-loki-gateway-missing.uc18-logging.svc.cluster.local/loki/api/v1/push"
+        }
+      }
