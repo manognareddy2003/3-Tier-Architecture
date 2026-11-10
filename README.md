@@ -1,185 +1,176 @@
-**Use Case 18:** [Troubleshoot Logging Pipeline Failure](usecase-18/README.md)
+# Use Case 18: Troubleshoot Logging Pipeline Failure
 
-# Use Case 17: Build Backup and Restore Evidence
+## Objective and result
 
-## Objective
+Recover a known Claims backend log that disappears between the application pod and the searchable destination. This exercise uses the existing Kubernetes Claims backend, Grafana Alloy as the collector, and Grafana Loki as the log store. The controlled failure changes only Alloy's destination URL in the isolated `uc18-logging` namespace. The backend stays available.
 
-Create a backup of a small piece of application data, simulate controlled data loss, restore the backup, and verify recovery. This exercise uses an isolated PostgreSQL test database so existing Claims application records are not changed.
+**Result on 5 November 2026:** completed. A baseline request appeared in the backend pod log and Loki. During the broken collector configuration, a second request appeared in the pod log but returned zero Loki results. After restoring the destination, that previously missing request and a new request were both searchable. See [incident report](usecase-18/evidence/incident-report.md).
 
-## Tools Used
+For the complete execution record, commands, results, and Grafana screenshots, see the [detailed Markdown report](usecase-18/FINAL_REPORT.md) or [Word report](usecase-18/Use_Case_18_Detailed_Report.docx).
 
-- PostgreSQL, `pg_dump`, and `psql`
-- Terminal for running commands and measuring time
-- Git, GitHub, and GitLab for version control and documentation
-
-Docker and `kubectl` were available, but were not used for this database recovery test. MinIO Client (`mc`) was not installed.
-
-## Prerequisites
-
-- PostgreSQL is installed and running.
-- The PostgreSQL user `claimsuser` is available.
-- The isolated test database `usecase17_lab` has been created.
-- You have access to the `3-Tier-Architecture` project.
-
-## Project Structure
+## Pipeline and scope
 
 ```text
-usecase-17/
-├── README.md
-├── backups/
-│   └── backup_test.sql       # Local only; excluded from Git
-└── evidence/
-    ├── recovery-timing.txt
-    └── rto-rpo-report.md
+Claims backend (claims-dev/backend, Gunicorn stdout)
+  -> Kubernetes Pod log API
+  -> Grafana Alloy (uc18-logging/uc18-alloy)
+  -> Loki gateway (uc18-logging/uc18-loki-gateway)
+  -> Loki storage
+  -> Grafana Explore (uc18-logging/uc18-grafana)
 ```
 
-## Implementation Steps
+The collector keeps only pods named `backend-*` in `claims-dev`. It attaches `namespace`, `pod`, `container`, `service=claims-backend`, `environment=dev`, and `version` (from the backend image tag). The unique request ID stays in the Gunicorn access-log line, so it can be searched without making every ID an indexed label.
 
-### Step 1: Choose Safe Test Data
+Configuration files: [Loki](usecase-18/loki-values.yaml), [Alloy repaired](usecase-18/alloy-values.yaml), [Alloy failure test](usecase-18/alloy-values-broken.yaml), and [Grafana](usecase-18/grafana-values.yaml). The broken file is **for a controlled test only**; the running release must use `alloy-values.yaml`.
 
-The existing Claims application database contained `public.claims` and `public.users`. A separate database was used to avoid changing application records.
+## Prerequisites and access
+
+- Docker Desktop Kubernetes context `docker-desktop`, `kubectl`, Helm, and `curl`.
+- `claims-dev` namespace with `deployment/backend` and `service/backend` on port 5000.
+- Gunicorn access logging enabled on the backend: `GUNICORN_CMD_ARGS='--access-logfile -'`.
+- Helm repositories `grafana-community` and `grafana` installed. Chart versions used here: Loki `21.0.0`, Alloy `1.15.0`, Grafana `14.3.1`.
+
+Check the existing installation:
 
 ```bash
-createdb -U midhtech04 -O claimsuser usecase17_lab
+kubectl get pods -n claims-dev
+kubectl get pods,services,pvc -n uc18-logging
+helm list -n uc18-logging
 ```
 
-Create the test table:
+If installing from scratch, use the three values files and the pinned charts:
 
 ```bash
-psql -U claimsuser -d usecase17_lab -c "CREATE TABLE IF NOT EXISTS backup_test (id INTEGER PRIMARY KEY, customer_name VARCHAR(100), amount NUMERIC(12,2), status VARCHAR(20));"
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo update
+helm upgrade --install uc18-loki grafana-community/loki --version 21.0.0 -n uc18-logging --create-namespace -f usecase-18/loki-values.yaml --wait --timeout 10m
+helm upgrade --install uc18-alloy grafana/alloy --version 1.15.0 -n uc18-logging -f usecase-18/alloy-values.yaml --wait --timeout 10m
+helm upgrade --install uc18-grafana grafana-community/grafana --version 14.3.1 -n uc18-logging -f usecase-18/grafana-values.yaml --wait --timeout 10m
 ```
 
-Insert and check one test record:
+Run each port forward in its own terminal and leave it running:
 
 ```bash
-psql -U claimsuser -d usecase17_lab -c "INSERT INTO backup_test (id, customer_name, amount, status) VALUES (1, 'UseCase17_Test', 5000.00, 'Pending');"
-psql -U claimsuser -d usecase17_lab -c "SELECT * FROM backup_test;"
+kubectl port-forward -n claims-dev service/backend 15003:5000
+kubectl port-forward -n uc18-logging service/uc18-loki 3102:3100
+kubectl port-forward -n uc18-logging service/uc18-grafana 3001:80
 ```
 
-**Result:** One test record was present.
-
-### Step 2: Create a PostgreSQL Backup
+Open `http://127.0.0.1:3001/explore` for the **Use Case 18 Grafana**. Another Grafana may already occupy port 3000. Sign in as `admin`; on macOS, copy the generated password without displaying it:
 
 ```bash
-mkdir -p usecase-17/backups
-time pg_dump -U claimsuser -d usecase17_lab -t public.backup_test -f usecase-17/backups/backup_test.sql
+kubectl get secret uc18-grafana -n uc18-logging -o jsonpath='{.data.admin-password}' | base64 -D | pbcopy
 ```
 
-Check the backup file and its contents:
+`http://127.0.0.1:3102/ready` confirms Loki health; it is not the log viewer.
+
+## Seven troubleshooting steps
+
+### 1. Generate a known application log
+
+With the backend port forward active, send a health request with a unique marker. `request_id` is a query parameter intentionally included in the Gunicorn access log.
 
 ```bash
-ls -lh usecase-17/backups/backup_test.sql
-grep 'UseCase17_Test' usecase-17/backups/backup_test.sql
+UC18_ID="UC18-BASELINE-$(date -u +%Y%m%dT%H%M%SZ)"
+curl -i -G --data-urlencode "request_id=$UC18_ID" http://127.0.0.1:15003/api/health
+printf 'Request ID: %s\n' "$UC18_ID"
 ```
 
-**Result:** The backup was created. Observed backup command duration was approximately **0.093 seconds**.
+Expected: HTTP `200` and `{"service":"claims-backend","status":"healthy"}`.
 
-### Step 3: Simulate Data Loss
-
-Delete only the isolated test record:
+### 2. Confirm Kubernetes can see the log at pod level
 
 ```bash
-psql -U claimsuser -d usecase17_lab -c "DELETE FROM public.backup_test WHERE id = 1 AND customer_name = 'UseCase17_Test' RETURNING *;"
-psql -U claimsuser -d usecase17_lab -c "SELECT * FROM public.backup_test;"
+kubectl logs -n claims-dev deployment/backend --since=10m --timestamps | grep -F "$UC18_ID"
 ```
 
-**Result:** The table showed `0 rows`.
+Expected: one access-log line containing the request ID. If it is absent, fix app log generation or Gunicorn access logging before checking the collector.
 
-### Step 4: Restore from Backup
+### 3. Search the destination
 
-The SQL dump contains a `CREATE TABLE` statement. Remove the now-empty test table before restoring it:
+In Grafana Explore, select the provisioned **Loki** source, switch the editor to **Code**, set the time range to cover the request, and run:
+
+```logql
+{namespace="claims-dev",service="claims-backend"} |= "UC18-BASELINE-<your timestamp>"
+```
+
+The same search through Loki's API is useful for saving machine-readable evidence:
 
 ```bash
-psql -U claimsuser -d usecase17_lab -c "DROP TABLE public.backup_test;"
-time psql -X -v ON_ERROR_STOP=1 -U claimsuser -d usecase17_lab -f usecase-17/backups/backup_test.sql
+curl -G --data-urlencode "query={namespace=\"claims-dev\",service=\"claims-backend\"} |= \"$UC18_ID\"" --data-urlencode 'since=30m' http://127.0.0.1:3102/loki/api/v1/query_range
 ```
 
-The restore output included `CREATE TABLE`, `ALTER TABLE`, and `COPY 1`.
+Expected: one result. Inspect its `service`, `environment`, `version`, `namespace`, `pod`, and `container` labels and the request ID in the line. The exact baseline ID in this run was `UC18-BASELINE-20261105T124405Z`.
 
-**Result:** Observed restore command duration was approximately **0.023 seconds**.
+### 4. Break one safe pipeline part
 
-### Step 5: Verify Recovery
+Apply the test-only file, which points Alloy at the nonexistent service `uc18-loki-gateway-missing`:
 
 ```bash
-psql -U claimsuser -d usecase17_lab -c "SELECT * FROM public.backup_test;"
+helm upgrade uc18-alloy grafana/alloy --version 1.15.0 -n uc18-logging -f usecase-18/alloy-values-broken.yaml --wait --timeout 5m
+kubectl rollout restart deployment/uc18-alloy -n uc18-logging
+kubectl rollout status deployment/uc18-alloy -n uc18-logging --timeout=120s
 ```
 
-The recovered record was:
+Generate a different request ID and verify it in the pod log as in steps 1 and 2. This run used `UC18-MISSING-20261105T124620Z`.
 
-| ID | Customer | Amount | Status |
-|---|---|---:|---|
-| 1 | UseCase17_Test | 5000.00 | Pending |
+### 5. Locate where the log stopped
 
-Database-level recovery succeeded. Application-level readability was not tested because the restore used an isolated lab database.
+Search Loki for the missing ID with the same LogQL selector. During the test it returned **zero results**, while `kubectl logs` showed the access-log line. Check Alloy's writer retry metric:
 
-### Step 6: Measure Duration
-
-| Operation | Observed command duration |
-|---|---:|
-| Backup | Approximately 0.093 seconds |
-| Restore | Approximately 0.023 seconds |
-
-These measurements cover command execution only, not complete service recovery.
-
-### Step 7: Explain RTO and RPO
-
-**RTO (Recovery Time Objective)** is the maximum acceptable time to restore a service after failure. The observed restore command took approximately 0.023 seconds; this is not a formal business RTO.
-
-**RPO (Recovery Point Objective)** is the maximum acceptable amount of data loss, measured in time. The original test record was recovered with no loss of test records. This exercise does not establish a production RPO because backup schedules and writes between backups were not tested.
-
-## Troubleshooting
-
-### PostgreSQL role did not exist
-
-The command using the `postgres` role returned:
-
-```text
-FATAL: role "postgres" does not exist
+```bash
+kubectl port-forward -n uc18-logging deployment/uc18-alloy 12346:12345
 ```
 
-The existing PostgreSQL user `midhtech04` was used to connect.
+In another terminal:
 
-### MinIO Client was unavailable
-
-The terminal returned:
-
-```text
-zsh: command not found: mc
+```bash
+curl -fsS http://127.0.0.1:12346/metrics | grep '^loki_write_batch_retries_total'
+kubectl get service uc18-loki-gateway-missing -n uc18-logging
 ```
 
-The exercise proceeded with PostgreSQL backup and restore. MinIO object-storage backup was not performed.
+The retry metric increased for the nonexistent host; the service lookup fails. Therefore the boundary is **Alloy -> Loki gateway**, not app -> Kubernetes or Kubernetes -> Alloy. See [saved failure evidence](usecase-18/evidence/collector-failure-metrics.txt) and [empty Loki result](usecase-18/evidence/missing-loki.json).
 
-### Restore target
+### 6. Repair and rerun the search
 
-A plain SQL table dump can conflict with an existing table because it includes `CREATE TABLE`. The empty lab table was dropped before restoration. The restore command explicitly named `usecase17_lab` to identify the target database.
+Restore the correct destination with `alloy-values.yaml`. Restart the collector to force the configuration and replay the pod log stream. Generate a new `UC18-RECOVERED-*` request, then search for both the missing and recovered IDs.
 
-## Backup Artifact
-
-The backup is stored locally at:
-
-```text
-usecase-17/backups/backup_test.sql
+```bash
+helm upgrade uc18-alloy grafana/alloy --version 1.15.0 -n uc18-logging -f usecase-18/alloy-values.yaml --wait --timeout 5m
+kubectl rollout restart deployment/uc18-alloy -n uc18-logging
+kubectl rollout status deployment/uc18-alloy -n uc18-logging --timeout=120s
 ```
 
-It contains only the isolated test table and should remain excluded from Git.
+This run recovered the prior missing ID and found `UC18-RECOVERED-20261105T124920Z`. Both results included `service=claims-backend`, `environment=dev`, and `version=cors-fix-3`.
 
-## Recovery Evidence
+### 7. Save proof and explain the outcome
 
-Keep evidence showing:
+Save the pod log lines, Loki query responses, collector retry metric, corrected config, running pod status, and a Grafana Explore screenshot of the recovered query. The [Grafana query screenshot](usecase-18/evidence/01-grafana-recovered-query.png), [label fields screenshot](usecase-18/evidence/02-grafana-label-fields.png), other evidence files, and [incident report](usecase-18/evidence/incident-report.md) in the `usecase-18` folder record the observed run. In Grafana, the useful final query is:
 
-- The original test record
-- The backup command and backup file
-- The deleted record and `0 rows` result
-- The restore command output
-- The recovered test record
-- The backup and restore timings
-- The RTO/RPO explanation
+```logql
+{namespace="claims-dev",service="claims-backend",environment="dev",version="cors-fix-3"} |= "UC18-RECOVERED-20261105T124920Z"
+```
 
-## Final Result
+The screenshots were captured on 10 November 2026 after restarting Docker Desktop Kubernetes. They show one recovered log line and the available label fields. Take a new screenshot with the query, result line, and labels visible if this lab is repeated. The Explore page is the visual proof; the JSON files are the exact query responses from the original run.
 
-The PostgreSQL backup and database-level restoration completed successfully. The exercise showed that a backup could be created, controlled data loss could be simulated, and the deleted test record could be recovered and verified.
+## Visual proof
 
-Application-level recovery, MinIO backup, Kubernetes backup Jobs, and production RTO/RPO validation were not tested.
-## Previous Use Case
+![Grafana Loki query showing the recovered request log](usecase-18/evidence/01-grafana-recovered-query.png)
 
-- [Use Case 16: Detect and Fix Configuration Drift](usecase-16/README.md)
+The [detailed report](usecase-18/FINAL_REPORT.md) includes all 13 screenshots, from the original lab brief through the final recovered search.
+
+## Troubleshooting shortcuts
+
+| Symptom | Check | Likely boundary |
+| --- | --- | --- |
+| No line in `kubectl logs` | Request reached the app; Gunicorn access logging is enabled | App -> pod log |
+| Line in pod, Alloy has no target | Alloy discovery rule and `claims-dev` namespace | Pod -> collector |
+| Alloy retries and Loki has zero results | `loki.write` URL and gateway Service | Collector -> Loki |
+| Loki API finds line but Grafana does not | Correct Grafana port, Loki data source, time range, and labels | Query/UI |
+
+The screenshot requirement for this use case is a Grafana Explore result, not the Loki `/ready` page. Helm is a package manager and has no separate web UI.
+
+## Previous use case
+
+- [Use Case 17: Build Backup and Restore Evidence](usecase-17/README.md)
