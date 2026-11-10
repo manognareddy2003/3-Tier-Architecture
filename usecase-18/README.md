@@ -144,13 +144,13 @@ This run recovered the prior missing ID and found `UC18-RECOVERED-20261105T12492
 
 ### 7. Save proof and explain the outcome
 
-Save the pod log lines, Loki query responses, collector retry metric, corrected config, running pod status, and a Grafana Explore screenshot of the recovered query. The evidence files and [incident report](evidence/incident-report.md) in this folder record the observed run. In Grafana, the useful final query is:
+Save the pod log lines, Loki query responses, collector retry metric, corrected config, running pod status, and a Grafana Explore screenshot of the recovered query. The [Grafana query screenshot](evidence/01-grafana-recovered-query.png), [label fields screenshot](evidence/02-grafana-label-fields.png), other evidence files, and [incident report](evidence/incident-report.md) in this folder record the observed run. In Grafana, the useful final query is:
 
 ```logql
 {namespace="claims-dev",service="claims-backend",environment="dev",version="cors-fix-3"} |= "UC18-RECOVERED-20261105T124920Z"
 ```
 
-Take a screenshot with the query, result line, and labels visible if this lab is repeated. The Explore page is the visual proof; the JSON files are the exact query responses from this run.
+The screenshots were captured on 10 November 2026 after restarting Docker Desktop Kubernetes. They show one recovered log line and the available label fields. Take a new screenshot with the query, result line, and labels visible if this lab is repeated. The Explore page is the visual proof; the JSON files are the exact query responses from the original run.
 
 ## Troubleshooting shortcuts
 

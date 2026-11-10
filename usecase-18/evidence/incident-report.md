@@ -32,7 +32,9 @@ The corrected [Alloy values](../alloy-values.yaml) point to the real gateway. Th
 - [Recovered missing request](recovered-missing-loki.json): the formerly missing ID became searchable.
 - [New request after repair](recovered-new-loki.json): labels include `service=claims-backend`, `environment=dev`, and `version=cors-fix-3`; line includes the request ID.
 - [Logging pod status](logging-pods.txt): Alloy, Loki, gateway, and Grafana running after repair.
-- Grafana Explore was also checked directly at `http://127.0.0.1:3001/explore` with the recovered ID; it displayed one log line. Port 3000 was an unrelated Grafana instance with only Prometheus.
+- [Grafana recovered query screenshot](01-grafana-recovered-query.png): Explore displayed one line for `UC18-RECOVERED-20261105T124920Z` on 10 November 2026.
+- [Grafana label fields screenshot](02-grafana-label-fields.png): the result exposed `environment`, `namespace`, `pod`, `service`, and `version` fields.
+- Grafana Explore was checked directly at `http://127.0.0.1:3001/explore`. Port 3000 was an unrelated Grafana instance with only Prometheus.
 
 ## Common mistake and prevention
 
