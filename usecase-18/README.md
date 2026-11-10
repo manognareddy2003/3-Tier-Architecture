@@ -6,6 +6,8 @@ Recover a known Claims backend log that disappears between the application pod a
 
 **Result on 5 November 2026:** completed. A baseline request appeared in the backend pod log and Loki. During the broken collector configuration, a second request appeared in the pod log but returned zero Loki results. After restoring the destination, that previously missing request and a new request were both searchable. See [incident report](evidence/incident-report.md).
 
+For the complete execution record, commands, results, and Grafana screenshots, see the [detailed Markdown report](FINAL_REPORT.md) or [Word report](Use_Case_18_Detailed_Report.docx).
+
 ## Pipeline and scope
 
 ```text
