@@ -218,19 +218,72 @@ The main troubleshooting lesson is to follow **one unique request ID** across ev
 | `evidence/logging-pods.txt` | Logging pods were healthy after repair |
 | `evidence/01-grafana-recovered-query.png` | Visual query and matching log line |
 | `evidence/02-grafana-label-fields.png` | Visual list of fields available on the log |
+| `evidence/03-original-usecase-brief.png` through `evidence/13-loki-datasource-values.png` | Earlier screenshots from the setup and investigation |
 
 This lab validates the local Docker Desktop Kubernetes logging path. It does not establish production retention, alerting, or multi-node Loki behavior.
 
 ## Visual evidence
 
+### Original lab brief
+
+![Original Use Case 18 brief](evidence/03-original-usecase-brief.png)
+
+*Screenshot 1. The supplied brief defines the seven-step missing-log investigation and proof required.*
+
+### Backend request and access logging
+
+![Backend health request returning HTTP 200](evidence/04-backend-health-request.png)
+
+*Screenshot 2. The Claims backend health endpoint returned HTTP 200 and a healthy response with a unique request ID.*
+
+![Gunicorn access logging rollout completed](evidence/05-access-log-rollout.png)
+
+*Screenshot 3. The backend rollout completed after enabling Gunicorn access logging.*
+
+![Kubernetes backend pod log containing a request ID](evidence/06-pod-request-log.png)
+
+*Screenshot 4. The Kubernetes pod log contained a health request with its request ID and HTTP 200.*
+
+### Logging platform setup
+
+![Kubernetes context and Claims pods](evidence/07-kubernetes-context-pods.png)
+
+*Screenshot 5. The docker-desktop context and running Claims pods were confirmed before installing the logging tools.*
+
+![Helm Loki Canary validation error](evidence/08-loki-canary-validation.png)
+
+*Screenshot 6. The first Loki template render reported a Canary test validation error, which was resolved in the values file.*
+
+![Loki pods running and persistent volume bound](evidence/09-loki-running-pvc-bound.png)
+
+*Screenshot 7. Loki and its gateway were Running, and the persistent volume claim was Bound.*
+
+![Alloy pod running](evidence/10-alloy-running.png)
+
+*Screenshot 8. Grafana Alloy reached 2/2 Running alongside Loki.*
+
+![Grafana pod running](evidence/11-grafana-running.png)
+
+*Screenshot 9. The Grafana pod reached 1/1 Running in the logging namespace.*
+
+![Grafana welcome dashboard](evidence/12-grafana-dashboard.png)
+
+*Screenshot 10. The dedicated Grafana dashboard opened successfully.*
+
+![Grafana Helm values provisioning Loki](evidence/13-loki-datasource-values.png)
+
+*Screenshot 11. The Grafana Helm values provisioned Loki as a data source.*
+
+### Final recovered search on 10 November
+
 ### Recovered query
 
 ![Grafana Explore query returning one recovered log line](evidence/01-grafana-recovered-query.png)
 
-*Screenshot 1. The recovered request ID appears in a Grafana Loki log result.*
+*Screenshot 12. The recovered request ID appears in a Grafana Loki log result.*
 
 ### Log fields
 
 ![Grafana Explore showing available log fields](evidence/02-grafana-label-fields.png)
 
-*Screenshot 2. Grafana lists the environment, namespace, pod, service, and version fields for the result.*
+*Screenshot 13. Grafana lists the environment, namespace, pod, service, and version fields for the result.*
