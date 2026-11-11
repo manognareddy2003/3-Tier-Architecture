@@ -8,13 +8,13 @@
 
 1. Confirm the Prometheus backend target is UP and the alert expression has a nonzero denominator.
 2. Compare the `5xx` count with all `GET /api/claims` requests in Prometheus. Check whether a deployment or database change matches the start time.
-3. Check backend pod readiness and recent logs: `kubectl get pods -n [namespace]` and `kubectl logs -n [namespace] deployment/backend --since=15m`.
+3. For the local Docker lab, check `docker compose ps` and `docker logs --tail 100 claims-backend`. For Kubernetes, check pod readiness and recent logs with `kubectl get pods -n [namespace]` and `kubectl logs -n [namespace] deployment/backend --since=15m`.
 4. Check the Claims database workload and connectivity in the same environment. A `500` from this route can result from a database query or connection failure.
-5. If the alert is firing but no notification arrived, inspect Alertmanager routing and silences. The prior Use Case 8 Grafana alert is separate.
+5. If the alert is firing but missing from Alertmanager, inspect the Prometheus Alertmanager target and Alertmanager silences. The local `lab-inspection` receiver intentionally sends no external notification. The prior Use Case 8 Grafana alert is separate.
 
 ## Mitigation and recovery
 
-Restore the failed dependency or roll back the recent change using the project's normal procedure. For the isolated Use Case 19 test, restore the database to its recorded replica count and wait for readiness. Send healthy requests to `GET /api/claims`, verify HTTP `200`, then confirm the error rate drops and the alert resolves. Do not scale or modify the shared `claims-dev` database for a demonstration.
+Restore the failed dependency or roll back the recent change using the project's normal procedure. For the local Docker lab, run `docker compose start database` and wait for the database to be healthy. For an isolated Kubernetes test, restore the database to its recorded replica count and wait for readiness. Send healthy requests to `GET /api/claims`, verify HTTP `200`, then confirm the error rate drops and the alert resolves. Do not scale or modify the shared `claims-dev` database for a demonstration.
 
 ## Escalation and record
 

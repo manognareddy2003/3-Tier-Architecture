@@ -2,7 +2,7 @@
 
 This guide is for adding a user-facing reliability objective to the existing **`3-Tier-Architecture`** repository. The example measures `GET /api/claims` in the Flask Claims backend. The current `backend/app.py` already exposes `/metrics` and a request counter labeled `method`, `endpoint`, and `status`. Use Case 8 contains a Prometheus scrape configuration and a Grafana infrastructure alert; Use Case 19 adds a separate alert based on failed user requests. You will calculate a 30-day error budget, test a controlled failure in an isolated lab environment, record recovery, and push the completed use-case folder to the existing GitHub and GitLab remotes.
 
-**Lab result (11 November 2026):** The local Docker Compose test produced 30 healthy `200` responses, 30 controlled `500` responses, a Firing Prometheus alert, and a recovered `200` response. The rule later returned to Inactive. See [the test record](evidence/TEST_RECORD.md) and [firing evidence](evidence/alert-fired.json). The Kubernetes `claims-dev` deployment was not used for the failure test.
+**Lab result (11 November 2026):** The local Docker Compose test produced 30 healthy `200` responses, 30 controlled `500` responses, a Firing Prometheus alert, and a recovered `200` response. A second controlled failure was received by local Alertmanager, and Grafana displayed the Claims success SLI. The rule later returned to Inactive. See [the test record](evidence/TEST_RECORD.md), [firing evidence](evidence/alert-fired.json), and [Grafana dashboard export](grafana/claims-slo-dashboard.json). The Kubernetes `claims-dev` deployment was not used for the failure test.
 
 ## 1. What you will deliver
 
@@ -139,13 +139,15 @@ For a containerized Prometheus, run `promtool` inside the Prometheus container i
 
 ## 8. Check Alertmanager routing
 
+In the verified local lab, `usecase-19/prometheus.yml` points Prometheus to `host.docker.internal:9093`. The `usecase-19/alertmanager.yml` route uses the `lab-inspection` receiver. Alertmanager v0.35.0 received `ClaimsListErrorRateHigh` as an active alert and later cleared it after recovery. This receiver has no external integration, so it does not send email or chat notifications. Prometheus reported four alert updates sent and zero delivery errors; Alertmanager reported two firing and two resolved receipts. The five-minute Claims success panel was also saved in Grafana as **Use Case 19 - Claims SLO** and exported to `grafana/claims-slo-dashboard.json`.
+
 Check whether the running Prometheus has an Alertmanager target configured. Use Case 8 contains a **Grafana-managed** backend-down alert, which does not by itself prove that Prometheus sends alerts to Alertmanager. If Alertmanager is not installed, you can still complete the required Prometheus alert-rule test, but record notification routing as not configured. If it is installed, confirm that a route matches `severity=page,service=claims-backend` and use a test receiver in the lab. A rule can fire in Prometheus while no notification is delivered if routing is absent or the alert is silenced.
 
 Record the receiver name, grouping and wait settings, and any active silence that could affect the test. Do not paste webhook URLs, tokens, or credentials into the document or Git history.
 
 ## 9. Prove the alert and recovery
 
-For the verified local Docker lab, `usecase-19/prometheus.yml` mounted the rule file into the existing `usecase8-prometheus` container and retained the `usecase8-prometheus-data` volume. The backend in `backend/app.py` was rebuilt after changing its database host to read the Compose `DB_HOST` environment variable. The test stopped only the local Compose `database` service and restarted it automatically. The observations are in [the test record](evidence/TEST_RECORD.md).
+For the verified local Docker lab, `usecase-19/prometheus.yml` mounted the rule file into the existing `usecase8-prometheus` container and retained the `usecase8-prometheus-data` volume. The backend in `backend/app.py` was rebuilt after changing its database host to read the Compose `DB_HOST` environment variable. Both tests stopped only the local Compose `database` service and restarted it automatically. The observations are in [the test record](evidence/TEST_RECORD.md).
 
 1. Capture a baseline: the correct backend target is UP, `GET /api/claims` returns `200`, the five-minute success ratio is near normal, and `ClaimsListErrorRateHigh` is inactive.
 2. Generate at least 20 `GET /api/claims` requests within five minutes against the isolated test backend. With the port-forward above, an example is `for i in {1..30}; do curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:15003/api/claims; sleep 2; done`. Count `200` and `5xx` responses.
@@ -172,14 +174,14 @@ Add `usecase-19/RUNBOOK.md` with the affected Claims list journey, SLI query, SL
 
 ## 11. Final verification checklist
 
-- [ ] Chosen journey and good/bad events are written down.
-- [ ] Metric and labels match actual Prometheus series.
-- [ ] SLI query returns plausible values and handles missing traffic honestly.
-- [ ] 99.5% 30-day SLO and 0.5% request error budget are explained.
-- [ ] Rule passes `promtool` validation and appears in Prometheus.
-- [ ] Controlled failure moves the rule to Firing and recovery resolves it.
-- [ ] Alertmanager routing or the lack of a receiver is recorded accurately.
-- [ ] Evidence and tuning notes are saved without secrets.
+- [x] Chosen journey and good/bad events are written down.
+- [x] Metric and labels match actual Prometheus series.
+- [x] The five-minute SLI query displayed 100.0% after healthy traffic; no-traffic windows are not treated as successful requests.
+- [x] 99.5% 30-day SLO and 0.5% request error budget are explained as a proposed target, not a measured 30-day result.
+- [x] Rule passes `promtool` validation and appears in Prometheus.
+- [x] Controlled failure moves the rule to Firing and recovery resolves it.
+- [x] Alertmanager received the firing and resolved alert; the local receiver has no external notification integration.
+- [x] Evidence and the no-change tuning decision are recorded without secrets.
 
 ## 12. Commit and push to GitHub and GitLab
 

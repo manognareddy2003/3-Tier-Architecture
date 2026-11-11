@@ -15,10 +15,12 @@ Test date: **11 November 2026 (Asia/Kolkata)**. The controlled test used the loc
 | Alert | Prometheus recorded `ALERTS{alertname="ClaimsListErrorRateHigh",alertstate="firing"}=1`; see [alert-fired.json](alert-fired.json) |
 | Recovery | The command's exit trap ran `docker compose start database`; a later `GET /api/claims` returned HTTP `200` |
 | Resolved state | The Prometheus Alerts page showed the rule **Inactive** after recovery |
-| Alertmanager | No Alertmanager routing is present in this lab's Prometheus configuration; notification delivery was not tested |
+| Grafana | [Use Case 19 - Claims SLO](http://localhost:3000/d/ad684qr/use-case-19-claims-slo) displayed the five-minute Claims success SLI at 100.0% after healthy traffic. Its exported definition is [claims-slo-dashboard.json](../grafana/claims-slo-dashboard.json); the Stat panel uses percent units and red below 99.5%, green at or above 99.5% |
+| Alertmanager | `prom/alertmanager:v0.35.0` ran locally on port 9093 with the `lab-inspection` receiver. Prometheus listed it as an active target. During a second controlled database outage, the Alertmanager UI displayed one `ClaimsListErrorRateHigh` alert under `lab-inspection`; after recovery it showed no active alert groups |
+| Alert delivery counters | Prometheus `/metrics` showed `prometheus_notifications_sent_total=4` and `prometheus_notifications_errors_total=0` for the Alertmanager target. Alertmanager `/metrics` showed two firing and two resolved alert receipts through API v2 |
 | Threshold tuning | None. The existing threshold (>5% bad requests, at least 20 requests in 5 minutes, sustained for 2 minutes) fired during the controlled failure |
 
-The firing evidence query was captured at **15:15:49 IST**. It proves the alert fired within the preceding hour; it does not establish the exact first firing time. Exact first `500`, Pending, Firing, and resolution timestamps were not captured. The terminal screenshots in the chat show the baseline, failure count, database restart, and recovered `200`; add exported copies here if those are required for review.
+The firing evidence query was captured at **15:15:49 IST** during the first test. It proves the alert fired within the preceding hour; it does not establish the exact first firing time. The second test again produced 30 HTTP `500` responses and was received by Alertmanager. The database was restarted by the command's exit trap, and the Claims list responded successfully afterward. Exact first `500`, Pending, Firing, and resolution timestamps were not captured. The terminal screenshots in the chat show the baseline, failure counts, database restarts, and recovered `200`; add exported copies here if those are required for review. The `lab-inspection` receiver intentionally has no external notification integration, so this proves Alertmanager receipt and routing rather than email or chat delivery.
 
 ## SLI and error budget
 
@@ -36,4 +38,4 @@ The alert evaluates the corresponding five-minute bad-request fraction from [slo
 
 ## Conclusion
 
-The rule detected user-visible Claims list failures and returned to Inactive after the local database recovered. The Docker backend initially returned `500` because it connected to `localhost` inside its container; rebuilding it with the Compose database host restored the healthy baseline. The lab has no Alertmanager notification route, and a full 30-day SLO measurement is not available from this short test.
+The rule detected user-visible Claims list failures and returned to Inactive after the local database recovered. Grafana displayed the SLI, and Alertmanager received both firing and resolved updates without transport errors. The Docker backend initially returned `500` because it connected to `localhost` inside its container; rebuilding it with the Compose database host restored the healthy baseline. A full 30-day SLO measurement and external notification delivery are outside this short local test.

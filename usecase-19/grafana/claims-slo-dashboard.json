@@ -1,0 +1,111 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dg16tx9joedj4d"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "semi-dark-green",
+                "value": 99.5
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.2.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "dg16tx9joedj4d"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(increase(app_http_requests_total{job=\"claims-backend\",method=\"GET\",endpoint=\"/api/claims\",status=\"200\"}[5m]))\n/\nsum(increase(app_http_requests_total{job=\"claims-backend\",method=\"GET\",endpoint=\"/api/claims\",status=~\"200|5..\"}[5m]))",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "100 * sum(increase(app_http_requests_total{job=\"claims-backend\",method=\"GET\",endpoint=\"/api/claims\",status=\"200\"}[5m])) / sum(increase(app_http_requests_total{job=\"claims-backend\",method=\"GET\",endpoint=\"/api/claims\",status=~\"200|5..\"}[5m]))"
+        }
+      ],
+      "title": "claims list success rate (5m)",
+      "type": "stat"
+    }
+  ],
+  "preload": false,
+  "refresh": "",
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Use Case 19 - Claims SLO",
+  "uid": "ad684qr",
+  "version": 4
+}
