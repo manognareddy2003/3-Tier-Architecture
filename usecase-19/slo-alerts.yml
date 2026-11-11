@@ -1,0 +1,20 @@
+groups:
+  - name: claims-user-journey-slo
+    rules:
+      - alert: ClaimsListErrorRateHigh
+        expr: |
+          (
+            sum(increase(app_http_requests_total{method="GET",endpoint="/api/claims",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(increase(app_http_requests_total{method="GET",endpoint="/api/claims",status=~"200|5.."}[5m])), 1)
+          ) > 0.05
+          and
+          sum(increase(app_http_requests_total{method="GET",endpoint="/api/claims",status=~"200|5.."}[5m])) >= 20
+        for: 2m
+        labels:
+          severity: page
+          service: claims-backend
+        annotations:
+          summary: Claims list failures exceed 5 percent
+          description: More than 5 percent of Claims list requests failed over 5 minutes, with at least 20 requests.
+          runbook_url: https://github.com/manognareddy2003/3-Tier-Architecture/blob/usecase-19/usecase-19/RUNBOOK.md
