@@ -1,49 +1,52 @@
-# Use Case 19: Define SLOs, Error Budget, and Alert Rules
+# Use Case 20: Onboard a New App Using Platform Standards
 
 ## Objective
 
-Measure whether users can read the Claims list through `GET /api/claims`, define a request success SLO, and alert when failed requests affect that journey. This use case builds on the existing Flask request metric, Prometheus, Grafana, and Alertmanager.
+Onboard a second, small application through the same platform delivery and operations path used for earlier use cases. The new application is the separate Flask project [`platform-demo`](https://gitlab.com/midhtech-group4/platform-demo); it does not reuse the Claims app in this repository.
 
 ## Completed lab result
 
-On **11 November 2026**, the isolated Docker Compose lab produced 30 healthy HTTP `200` responses, then 30 controlled HTTP `500` responses when the local database was stopped. The `ClaimsListErrorRateHigh` rule reached **Firing** in Prometheus. After the database restarted, the route returned `200` and the rule returned to **Inactive**. In a second controlled failure, Alertmanager received the firing alert and later its resolved update. Grafana displayed the five-minute Claims success SLI.
+All seven steps in the Use Case 20 brief were completed for the local lab:
 
-The test used the local Compose backend and database. It did not disrupt the Kubernetes `claims-dev` database. The lab receiver did not send external notifications.
+1. Created the separate GitLab project and Flask app with `/`, `/health`, and `/metrics` endpoints.
+2. Ran unit tests, Docker build, Trivy scan, and a private Harbor image push through Jenkins.
+3. Validated the Helm chart and configured Argo CD to deploy it.
+4. Created a Kubernetes image pull secret for the private Harbor image. The app itself needs no runtime secret.
+5. Verified the Argo CD Application was **Synced** and **Healthy**, with one available Kubernetes replica and a working health endpoint.
+6. Checked Prometheus metrics, Grafana panels, pod logs, and a controlled availability alert that fired and cleared after recovery.
+7. Saved the handover and restart instructions in the app repository.
 
-## SLI, SLO, and error budget
+The deployed image is `demo.goharbor.io/platform-demo-uc20/platform-demo:d2e863e`. The final app handover commit is `246b695`. The release is a local Docker Desktop lab: access on `127.0.0.1:30080` depends on the documented `kubectl port-forward` command running.
 
-| Item | Definition |
+## Guide and evidence
+
+| File | Contents |
 | --- | --- |
-| User journey | Read the Claims list with `GET /api/claims` |
-| Good event | Completed HTTP `200` response |
-| Bad event | Completed HTTP `5xx` response |
-| Measurement | `app_http_requests_total{method="GET",endpoint="/api/claims",status}` |
-| SLI | `1 - (5xx requests / eligible requests)`; eligible responses are `200` or `5xx` |
-| Proposed SLO | **99.5%** successful eligible requests over a rolling **30 days** |
-| Request error budget | **0.5%**, or 500 failed requests per 100,000 eligible requests |
+| [Use Case 20 Word guide](usecase-20/Use%20Case%2020%20New%20Application%20Onboarding.docx) | Seven completed steps, VS Code commands, verification, restart path, and all **26 saved screenshots** |
+| [App handover](https://gitlab.com/midhtech-group4/platform-demo/-/blob/main/HANDOVER.md) | App-specific deployment, operations, and troubleshooting notes |
 
-The 30-day target is a **proposal**, not a measured 30-day performance result. A window with no eligible requests is not evidence of 100% success. Timeouts and network failures that never reach Flask need an ingress or client metric to be included in a future SLI.
+The Word guide labels intermediate setup and failed attempts separately from the verified final result. It does not include Harbor robot passwords or other secret values.
 
-## User-impact alert
+## Quick verification after a Mac restart
 
-`ClaimsListErrorRateHigh` fires when more than **5%** of eligible Claims list requests fail over **5 minutes**, with at least **20** eligible requests, and that condition lasts **2 minutes**. It detects user-visible errors rather than relying only on CPU usage or pod restarts. The lab Alertmanager route uses the `lab-inspection` receiver and has no external notification integration.
+Start Docker Desktop, then run these commands from a VS Code terminal:
 
-## Files and evidence
+```sh
+kubectl -n argocd get application platform-demo
+kubectl -n platform-demo get deploy,pods,svc
+kubectl -n platform-demo port-forward --address 127.0.0.1 service/platform-demo 30080:8080
+```
 
-| File | Purpose |
-| --- | --- |
-| [Use Case 19 guide](usecase-19/README.md) | Detailed setup, commands, PromQL, alert test, and verification |
-| [Word guide](usecase-19/Use_Case_19_SLO_Guide.docx) | Shareable document version |
-| [Test record](usecase-19/evidence/TEST_RECORD.md) | Baseline, controlled failure, firing alert, Alertmanager receipt, and recovery |
-| [Firing alert JSON](usecase-19/evidence/alert-fired.json) | Saved Prometheus alert evidence |
-| [Alert rule](usecase-19/slo-alerts.yml) | `ClaimsListErrorRateHigh` Prometheus rule |
-| [Prometheus configuration](usecase-19/prometheus.yml) | Scrape and Alertmanager configuration used in the lab |
-| [Alertmanager configuration](usecase-19/alertmanager.yml) | Local inspection route and receiver |
-| [Grafana dashboard export](usecase-19/grafana/claims-slo-dashboard.json) | Claims success SLI panel |
-| [Runbook](usecase-19/RUNBOOK.md) | First checks, mitigation, recovery, and escalation notes |
+Keep the port forward running. In another terminal:
 
-The local test verified alert firing, routing to Alertmanager, recovery, and the five-minute Grafana SLI. It did not establish a full 30-day SLO history or external notification delivery.
+```sh
+curl -fsS http://127.0.0.1:30080/health
+curl -fsS http://127.0.0.1:30080/metrics
+kubectl -n platform-demo logs deploy/platform-demo --tail=30
+```
+
+The scoped Harbor robot and Argo CD read key expire around **13 December 2026**. The scoped GitLab write key on the Mac expires **14 December 2026**. Rotate them before expiry if this lab must keep running.
 
 ## Previous use case
 
-- [Use Case 18: Troubleshoot Logging Pipeline Failure](usecase-18/README.md)
+- [Use Case 19: Define SLOs, Error Budget, and Alert Rules](usecase-19/README.md)
